@@ -3,17 +3,15 @@ package com.abhisek.twotickets;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -22,14 +20,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.security.MessageDigest;
 
 /**
  * Keeps the app on the latest GitHub release. A new version downloads while the app is open. The first time, the person
  * taps Update and Android asks them to allow it. After that the app may update itself, which it does on leaving the screen.
  */
 final class Updater {
-    private static final String LATEST = "https://api.github.com/repos/abhiseksarmah-code/movies-series/releases/latest";
+    private static final String RELEASES = "https://github.com/abhiseksarmah-code/movies-series/releases/";
     private static final long EVERY = 3600_000;
 
     interface Ready {
@@ -58,30 +55,34 @@ final class Updater {
                 find();
             } catch (Exception e) {
                 lastCheck = -EVERY; // no connection, or GitHub did not answer: try again next time the app opens
+                Log.w("TwoTickets", "Update check: " + e);
             }
             busy = false;
         }).start();
     }
 
-    private void find() throws Exception {
-        JSONObject release = new JSONObject(new String(read(LATEST), "UTF-8"));
-        String version = release.getString("tag_name").replaceFirst("^v", "");
-        int code = Integer.parseInt(version.substring(version.lastIndexOf('.') + 1)); // v1.12 is build 12
+    // Uses the release page's own links: GitHub's API allows few calls per address, and mobile networks share addresses.
+    private void find() throws IOException {
+        HttpURLConnection c = open(RELEASES + "latest");
+        c.setInstanceFollowRedirects(false);
+        String to = c.getHeaderField("Location"); // .../releases/tag/v1.12
+        c.disconnect();
+        if (to == null || !to.contains("/tag/v")) throw new IOException("no release found");
+        String version = to.substring(to.lastIndexOf("/v") + 2);
+        int code = Integer.parseInt(version.substring(version.lastIndexOf('.') + 1)); // 1.12 is build 12
         if (code <= installed()) return;
-        JSONArray files = release.getJSONArray("assets");
-        for (int i = 0; i < files.length(); i++) {
-            JSONObject f = files.getJSONObject(i);
-            if (!f.getString("name").equals("TwoTickets.apk")) continue;
-            byte[] bytes = read(f.getString("browser_download_url"));
-            String expected = f.optString("digest");
-            if (!expected.equals("sha256:" + sha256(bytes))) throw new IOException("the download is damaged");
-            File out = new File(app.getCacheDir(), "update.apk");
-            try (FileOutputStream o = new FileOutputStream(out)) {
-                o.write(bytes);
-            }
-            apk = out;
-            app.runOnUiThread(() -> ready.show(version));
+        File out = new File(app.getCacheDir(), "update.apk");
+        c = open(RELEASES + "download/v" + version + "/TwoTickets.apk");
+        try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(out)) {
+            copy(in, o);
+        } finally {
+            c.disconnect();
         }
+        // Android checks that the file is whole and signed like this app before installing. This catches a bad download early.
+        PackageInfo p = app.getPackageManager().getPackageArchiveInfo(out.getPath(), 0);
+        if (p == null || !p.packageName.equals(app.getPackageName()) || p.versionCode != code) throw new IOException("the download is damaged");
+        apk = out;
+        app.runOnUiThread(() -> ready.show(version));
     }
 
     long installed() {
@@ -139,31 +140,19 @@ final class Updater {
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             session.commit(PendingIntent.getBroadcast(app, 0, new Intent(app, InstallReceiver.class), flags).getIntentSender());
         } catch (IOException | RuntimeException e) {
-            android.util.Log.w("TwoTickets", "Update not installed", e);
+            Log.w("TwoTickets", "Update not installed", e);
         }
     }
 
-    private static byte[] read(String url) throws IOException {
+    private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
-        try (InputStream in = c.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            copy(in, out);
-            return out.toByteArray();
-        } finally {
-            c.disconnect();
-        }
+        return c;
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
         byte[] b = new byte[16384];
         for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
-    }
-
-    private static String sha256(byte[] b) throws Exception {
-        StringBuilder s = new StringBuilder();
-        for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x));
-        return s.toString();
     }
 }

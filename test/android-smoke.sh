@@ -22,6 +22,7 @@ adb exec-out screencap -p > shots/2-rate.png
 tap '4 out of 5'
 waitfor 'marked as watched'
 adb shell am force-stop com.abhisek.twotickets   # closed straight after rating
+sleep 2
 start
 waitfor "Watched ($((before + 1)))"
 adb logcat -d | grep -E 'AndroidRuntime.*FATAL|chromium.*(Uncaught|ERROR:CONSOLE)' && { echo 'errors in the log'; exit 1; } || true
