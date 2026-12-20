@@ -68,6 +68,7 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
   <div class="note" id="update" hidden><span></span><button class="btn go" id="update-go">Update</button></div>
   <p class="note" id="notice" role="status" hidden></p>
   <div class="note" id="ask" hidden></div>
+  <details id="seen-d" hidden><summary></summary><p class="dim" id="taste" style="margin-bottom:8px"></p><ul id="history"></ul></details>
   <section id="picks-s" aria-label="Picks">
     <p class="dim" id="hint" hidden></p>
     <div class="filters"><select id="kind" aria-label="Movies or series"><option value="">Type</option><option value="movie">Movies</option><option value="series">Series</option></select>
@@ -80,7 +81,6 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
   <details id="rate-d"><summary>Rate something you have seen</summary><p class="dim" id="rate-p"></p>
     <form id="add"><input id="q" list="known" autocomplete="off" maxlength="120" aria-label="Movie or series" placeholder="Any movie or series"><datalist id="known"></datalist><span class="stars" id="add-stars" role="group" aria-label="Your rating"></span></form>
     <ul id="rate"></ul><button class="link" id="shuffle">Show others</button></details>
-  <details id="seen-d" hidden><summary></summary><p class="dim" id="taste" style="margin-bottom:8px"></p><ul id="history"></ul></details>
   <details id="sync-d" hidden><summary>Sync</summary><p id="sync-text" role="status"></p>
     <div id="key-off"><p class="dim" style="margin:8px 0">This phone already loads both of your ratings from GitHub. To also save new ones from here, add a key once: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">create one on GitHub</a>, limit it to the movies-series repository and give it Contents: Read and write.</p>
       <p class="acts"><input type="password" id="key" aria-label="GitHub key" placeholder="Paste the key" autocomplete="off" style="flex:1 1 200px"><button id="key-save">Save key</button></p></div>

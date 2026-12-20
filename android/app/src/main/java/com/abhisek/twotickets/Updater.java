@@ -3,6 +3,7 @@ package com.abhisek.twotickets;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -41,11 +42,12 @@ final class Updater {
     private long lastCheck = -EVERY;
     private volatile boolean busy;
     private volatile File apk;
-    private boolean waitingForPermission;
+    private final SharedPreferences memory; // Android may close the app while the person is allowing updates
 
     Updater(Activity app, Ready ready) {
         this.app = app;
         this.ready = ready;
+        memory = app.getSharedPreferences("update", Activity.MODE_PRIVATE);
     }
 
     void check(boolean asked) {
@@ -86,7 +88,10 @@ final class Updater {
         PackageInfo p = app.getPackageManager().getPackageArchiveInfo(out.getPath(), 0);
         if (p == null || !p.packageName.equals(app.getPackageName()) || p.versionCode != code) throw new IOException("the download is damaged");
         apk = out;
-        app.runOnUiThread(() -> ready.show(version));
+        app.runOnUiThread(() -> {
+            ready.show(version);
+            if (allowedNow()) commit();
+        });
         return true;
     }
 
@@ -102,7 +107,7 @@ final class Updater {
     void install() {
         if (apk == null) return;
         if (!app.getPackageManager().canRequestPackageInstalls()) {
-            waitingForPermission = true;
+            memory.edit().putBoolean("asked", true).commit();
             app.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.getPackageName())));
             return;
         }
@@ -111,16 +116,20 @@ final class Updater {
 
     /** Back from the settings screen: carry on if the person allowed it. */
     void resumed() {
-        if (waitingForPermission) {
-            waitingForPermission = false;
-            if (app.getPackageManager().canRequestPackageInstalls()) commit();
-        }
+        if (apk != null && allowedNow()) commit();
         check(false);
+    }
+
+    /** The person tapped Update, went to allow it, and has allowed it. */
+    private boolean allowedNow() {
+        if (!memory.getBoolean("asked", false) || !app.getPackageManager().canRequestPackageInstalls()) return false;
+        memory.edit().remove("asked").apply();
+        return true;
     }
 
     /** Leaving the app is the moment to update without interrupting, if Android lets this app do so without asking. */
     void left() {
-        if (apk == null || waitingForPermission || Build.VERSION.SDK_INT < 31 || !app.getPackageManager().canRequestPackageInstalls()) return;
+        if (apk == null || memory.getBoolean("asked", false) || Build.VERSION.SDK_INT < 31 || !app.getPackageManager().canRequestPackageInstalls()) return;
         try {
             String by = app.getPackageManager().getInstallSourceInfo(app.getPackageName()).getInstallingPackageName();
             if (app.getPackageName().equals(by)) commit();

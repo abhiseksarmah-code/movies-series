@@ -245,7 +245,7 @@
 
     // Until there is something to learn from, rating comes first and stands open.
     const cold = !two && rated.length < 3, d = $('rate-d'); d.hidden = two;
-    if (cold !== wasCold) { wasCold = cold; d.open = cold; cold ? $('picks-s').before(d) : $('seen-d').before(d); }
+    if (cold !== wasCold) { wasCold = cold; d.open = cold; cold ? $('picks-s').before(d) : $('picks-s').after(d); }
     $('rate-p').textContent = cold ? `Rate ${rated.length ? 3 - rated.length + ' more' : 'three'} to get picks made for you.` : 'The more you rate, the better the picks.';
     const start = [...STARTERS.map(n => list.find(t => t.title === n)), ...list].filter((t, i, a) => t && !has.has(t.id) && a.indexOf(t) === i);
     const from = start.length ? (ui.shuffle * 5) % start.length : 0;
@@ -253,7 +253,7 @@
     if ($('known').dataset.n !== String(list.length)) { $('known').innerHTML = list.map(t => `<option value="${esc(t.title)}">`).join(''); $('known').dataset.n = list.length; }
 
     const seen = es.filter(e => e.status === 'watched').sort((a, b) => b.at - a.at), sum = tasteSummary(list, es, 4);
-    $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `Watched (${seen.length})`;
+    $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `${PEOPLE[p] || 'Your'}’s ratings (${seen.length})`;
     $('taste').textContent = sum.likes.length ? `Leans towards ${sum.likes.map(r => tagName(r.name)).join(', ')}${sum.avoids.length ? `. Away from ${sum.avoids.map(r => tagName(r.name)).join(', ')}` : ''}.` : '';
     $('history').innerHTML = seen.map(e => row(byId.get(e.titleId) || { title: e.title || e.titleId }, `<span class="end">${stars(e.titleId, e.title, e.stars || 0)}<button class="x" data-act="drop" data-id="${esc(e.titleId)}" aria-label="Remove ${esc(e.title)}">×</button></span>`)).join('');
     renderSync();
