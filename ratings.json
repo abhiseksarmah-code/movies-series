@@ -315,6 +315,15 @@
    "mod": 1797792794811,
    "stars": 4
   },
+  "abhi__tmdb-m-1423191": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1423191",
+   "title": "Resident Evil",
+   "status": "watched",
+   "at": 1797796991374,
+   "mod": 1797796991374,
+   "stars": 2
+  },
   "abhi__tmdb-m-218": {
    "person": "abhi",
    "titleId": "tmdb-m-218",
@@ -659,6 +668,25 @@
    "rtOk": true,
    "at": 1797792794758,
    "tmdb": 1339713
+  },
+  "tmdb-m-1423191": {
+   "title": "Resident Evil",
+   "year": 2026,
+   "type": "movie",
+   "lang": "English",
+   "about": "Medical courier Bryan unwittingly finds himself fighting for survival as one fateful, horrifying night collapses around him in chaos.",
+   "tags": [
+    "horror",
+    "scifi",
+    "action"
+   ],
+   "imdb": null,
+   "rt": 96,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": true,
+   "at": 1797796991330,
+   "tmdb": 1423191
   },
   "tmdb-m-218": {
    "title": "The Terminator",
