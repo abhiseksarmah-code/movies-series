@@ -40,7 +40,7 @@ The Claude version cannot show covers, because its page blocks pictures from oth
 ### Android app
 
 Download `TwoTickets.apk` from the latest entry under **Releases**. Every push to `main` that changes the app builds it, tries it on an emulator and adds a release.
-The app checks for a newer release when it opens and offers it; **Check for updates** at the bottom asks right away. Android asks for permission the first time. After one update through the app, on Android 12 or newer, later ones install by themselves when you leave the app.
+The app checks for a newer release when it opens and offers it; **Check for updates** at the bottom asks right away. Android asks for permission the first time. After that, on Android 12 or newer, updates install by themselves when you leave the app.
 It has no access to Claude, so a new title is added by picking its type and genre.
 `android/app/sideload.keystore` is public on purpose, so each build installs over the last. Install only APKs you built, and make a private key before publishing to a store.
 

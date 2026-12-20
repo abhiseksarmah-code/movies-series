@@ -24,7 +24,7 @@ import java.net.URL;
 
 /**
  * Keeps the app on the latest GitHub release. A new version downloads while the app is open. The first time, the person
- * taps Update and Android asks them to allow it. After that the app may update itself, which it does on leaving the screen.
+ * taps Update and allows this app to install updates. After that, on Android 12 or newer, it updates on leaving the screen.
  */
 final class Updater {
     private static final String RELEASES = "https://github.com/abhiseksarmah-code/movies-series/releases/";
@@ -130,12 +130,7 @@ final class Updater {
     /** Leaving the app is the moment to update without interrupting, if Android lets this app do so without asking. */
     void left() {
         if (apk == null || memory.getBoolean("asked", false) || Build.VERSION.SDK_INT < 31 || !app.getPackageManager().canRequestPackageInstalls()) return;
-        try {
-            String by = app.getPackageManager().getInstallSourceInfo(app.getPackageName()).getInstallingPackageName();
-            if (app.getPackageName().equals(by)) commit();
-        } catch (PackageManager.NameNotFoundException ignored) {
-            // This app is always installed while it runs.
-        }
+        commit();
     }
 
     private void commit() {
