@@ -3,8 +3,10 @@ package com.abhisek.twotickets;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -14,7 +16,7 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-/** Shows the page that is packed inside the app. Ratings live in the page's own storage on the phone. */
+/** Shows the page that is packed inside the app. Ratings are kept in the app's own storage on the phone. */
 public class MainActivity extends Activity {
     // A name Google reserves for pages packed in apps. It never goes out to the internet.
     private static final String HOST = "appassets.androidplatform.net";
@@ -30,6 +32,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        web.addJavascriptInterface(new Store(getSharedPreferences("two-tickets", MODE_PRIVATE)), "TwoTicketsApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -52,6 +55,26 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    /** What the page may ask of the app: keep one piece of text, and give it back. */
+    private static final class Store {
+        private final SharedPreferences prefs;
+
+        Store(SharedPreferences prefs) {
+            this.prefs = prefs;
+        }
+
+        @JavascriptInterface
+        public String load() {
+            return prefs.getString("data", "{}");
+        }
+
+        /** Returns only once the text is on disk, so a rating survives the app being closed straight after. */
+        @JavascriptInterface
+        public boolean save(String text) {
+            return prefs.edit().putString("data", text).commit();
+        }
     }
 
     private WebResourceResponse fromApp(String path) {

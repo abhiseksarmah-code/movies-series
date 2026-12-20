@@ -24,10 +24,13 @@
   /* ---------- saving: shared database inside Claude, this browser otherwise ---------- */
   function localStore() {
     const KEY = 'two-tickets';
+    // The Android app writes to the phone at once. Its localStorage waits a few seconds, and closing the app in that time would lose a rating.
+    const phone = window.TwoTicketsApp, read = () => phone ? phone.load() : localStorage.getItem(KEY);
+    const write = text => { if (!phone) localStorage.setItem(KEY, text); else if (!phone.save(text)) throw new Error('not saved'); };
     let all = {};
-    try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+    try { all = JSON.parse(read()) || {}; } catch {}
     for (const c in data) Object.entries(all[c] || {}).forEach(([k, v]) => data[c].set(k, v));
-    const save = () => { const o = {}; for (const c in data) o[c] = Object.fromEntries(data[c]); localStorage.setItem(KEY, JSON.stringify(o)); };
+    const save = () => { const o = {}; for (const c in data) o[c] = Object.fromEntries(data[c]); write(JSON.stringify(o)); };
     return {
       async put(c, id, v) { data[c].set(id, v); save(); render(); },
       async del(c, id) { data[c].delete(id); save(); render(); }
