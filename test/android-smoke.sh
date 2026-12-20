@@ -4,7 +4,7 @@ set -eu
 mkdir -p shots
 # Clears the last reading first: when a reading fails, the old one would otherwise be returned again.
 screen() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null || true; }
-waitfor() { for _ in $(seq 1 30); do screen | grep -q "$1" && return 0; sleep 2; done; echo "never saw: $1"; screen | grep -o 'text="[^"]*"' | head -60; adb logcat -d | grep -iE 'chromium|AndroidRuntime' | tail -40; adb exec-out screencap -p > shots/failed.png; exit 1; }
+waitfor() { for _ in $(seq 1 30); do screen | grep -q "$1" && return 0; sleep 2; done; echo "never saw: $1"; screen | grep -o 'text="[^"]*"' | head -60; adb logcat -d | grep -E 'com.abhisek.twotickets|FATAL|AndroidRuntime: +at|Exception' | grep -v uiautomator | tail -50; adb exec-out screencap -p > shots/failed.png; exit 1; }
 tap() { # centre of the nth node whose text or description matches
   local b; b=$(screen | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | sed -n "${2:-1}p" | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
