@@ -24,7 +24,8 @@
   // Filters belong to a person on this device.
   function loadFilters() {
     const f = keep.get('tt-filters-' + ui.person) || {};
-    ui.genre = f.genre ?? f.genres?.[0] ?? ''; ui.service = f.service ?? f.services?.[0] ?? ''; ui.kind = f.kind ?? (ui.person === 'both' ? 'movie' : ''); ui.lang = f.lang || ''; ui.page = 0;
+    ui.genre = f.genre ?? f.genres?.[0] ?? ''; ui.service = f.service ?? f.services?.[0] ?? ''; ui.kind = ui.person === 'both' ? 'movie' : f.kind || ''; // Watch Together is for movies
+    ui.lang = f.lang || ''; ui.page = 0;
     if (!GENRES[ui.genre]) ui.genre = '';
   }
   loadFilters();
@@ -174,6 +175,7 @@
     looking = false; lookNext();
   }
   document.addEventListener('error', e => { // a picture that does not load leaves the title in its place
+    if (e.target.dataset?.logo) { const n = e.target.dataset.logo; broken.add(n); document.querySelectorAll(`[data-logo="${n}"]`).forEach(x => x.replaceWith(n)); return; }
     const el = e.target.closest?.('[data-cover]'); if (!el) return;
     broken.add(el.dataset.cover); const t = titleOf(el.dataset.cover); if (t) el.outerHTML = cover(t);
   }, true);
@@ -183,11 +185,14 @@
     `<button type="button" data-act="rate" data-id="${esc(id)}" data-n="${n}" class="${n <= on ? 'on' : ''}" aria-label="${n} out of 5" ${n === on ? 'aria-pressed="true"' : ''}>${STAR}</button>`).join('')}</span>`;
   const meta = t => [t.year, t.type === 'movie' ? 'Movie' : 'Series', t.lang].filter(Boolean).join(' · ');
   const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  const score = (v, ok, unit, name) => v == null ? '' : `<span><b>${ok ? '' : '~'}${unit ? Math.round(v) + unit : Number(v).toFixed(1)}</b>${name}</span>`;
-  const stub = t => `<div class="stub">${score(t.imdb, t.imdbOk, '', 'IMDb')}${score(t.rt, t.rtOk, '%', 'Rotten Tomatoes')}</div>`;
+  // The two logos load from Wikimedia Commons. Where they cannot, the name stands in.
+  const LOGOS = { IMDb: 'https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg', 'Rotten Tomatoes': 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Rotten_Tomatoes.svg' };
+  const score = (v, unit, name) => v == null ? '' : `<span>${PICTURES && !broken.has(name) ? `<img class="logo" data-logo="${name}" src="${LOGOS[name]}" alt="${name}" referrerpolicy="no-referrer">` : name}<b>${unit ? Math.round(v) + unit : Number(v).toFixed(1)}</b></span>`;
+  const stub = t => `<div class="stub">${score(t.imdb, '', 'IMDb')}${score(t.rt, '%', 'Rotten Tomatoes')}</div>`;
+  const genres = t => Object.keys(GENRES).filter(g => GENRES[g].some(x => (t.tags || []).includes(x)));
   const where = t => t.where?.length ? esc(t.where.join(', ')) : 'Streaming varies';
   const card = t => `<article class="ticket">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" aria-hidden="true" tabindex="-1">${cover(t)}</button>` : ''}
-    <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3><p class="dim">${esc(meta(t))}</p><p class="on">${where(t)}</p>
+    <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3>${t.about ? `<p class="about">${esc(t.about)}</p>` : ''}<p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).slice(0, 3).join(', '))}</p><p class="on">${where(t)}</p>
     <p class="acts"><button class="btn go" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="btn" data-act="next" data-id="${esc(t.id)}">Watch next</button></p></div>${stub(t)}</article>`;
   const row = (t, end) => `<li><span><b>${esc(t.title)}</b><small>${esc(meta(t))}</small></span>${end}</li>`;
   const tagName = x => x === 'scifi' ? 'sci-fi' : x === 'spy' ? 'spies' : x;
@@ -220,11 +225,11 @@
 
     const thin = two ? who().filter(x => entriesOf(x).filter(e => e.stars).length < 3).map(x => PEOPLE[x]) : [];
     $('hint').hidden = !two; $('hint').textContent = thin.length === 2 ? 'Rate at least three titles each, and this list will fit you both.'
-      : thin.length ? `${thin[0]} has few ratings so far, so these lean on the other’s taste.` : 'Picked from both your ratings. Nothing either of you has seen.';
+      : thin.length ? `${thin[0]} has few ratings so far, so these lean on the other’s taste.` : 'Movies neither of you has seen, picked from both your ratings.';
     picks = ranked(list);
     const pages = Math.max(1, Math.ceil(picks.length / PAGE)); ui.page = Math.min(ui.page, pages - 1);
     $('picks').innerHTML = picks.slice(ui.page * PAGE, (ui.page + 1) * PAGE).map(r => card(r.title)).join('') || '<p class="dim">Nothing matches. Try another filter.</p>';
-    $('kind').value = ui.kind;
+    $('kind').value = ui.kind; $('kind').hidden = two;
     options($('genre'), 'Genre', Object.keys(GENRES), ui.genre);
     options($('lang'), 'Language', [...new Set(list.map(t => t.lang).filter(Boolean))].sort(), ui.lang);
     options($('service'), 'Platform', [...new Set([...SERVICES, ...list.flatMap(t => t.where || [])])], ui.service);
@@ -265,8 +270,10 @@
     const reason = (x, name) => x ? `${name ? name + ' gave' : 'Picked because you gave'} ${x.title} ${x.stars} out of 5.` : '';
     const why = both() ? who().map((x, i) => reason(r?.becauses?.[i], PEOPLE[x])).filter(Boolean).join(' ') : t.foundFor === p && t.why ? t.why : reason(b);
     const also = !both() && entriesOf(other()).filter(e => e.stars).length >= 3 && recommend(catalogue(), entriesOf(other()), { limit: 30 }).some(x => x.title.id === id);
-    $('info-body').innerHTML = `<div class="ticket">${cover(t)}<div class="main"><h2>${esc(t.title)}</h2><p class="dim">${esc(meta(t))}</p><p class="on">${where(t)}</p></div>${stub(t)}</div>
+    const guess = [t.imdb != null && !t.imdbOk && 'IMDb', t.rt != null && !t.rtOk && 'Rotten Tomatoes'].filter(Boolean).join(' and ');
+    $('info-body').innerHTML = `<div class="ticket">${cover(t)}<div class="main"><h2>${esc(t.title)}</h2><p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).join(', '))}</p><p class="on">${where(t)}</p></div>${stub(t)}</div>
       <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${also ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
+      ${guess ? `<p class="dim">The ${guess} rating is approximate. Open the link for the live one.</p>` : ''}
       <p class="acts">${links.map(([n, u]) => `<a href="${esc(u + encodeURIComponent(t.title))}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>
       <p class="acts"><button class="btn" data-act="skip" data-id="${esc(id)}">Not for ${both() ? 'us' : 'me'}</button>${sample && canSearch ? `<button class="btn" data-act="check" data-id="${esc(id)}" ${ui.busy[id] ? 'disabled' : ''}>${ui.busy[id] ? 'Checking…' : 'Check ratings'}</button>` : ''}<button class="btn" data-close>Close</button></p></div>`;
     if (!$('info').open) $('info').showModal();

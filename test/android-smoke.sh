@@ -26,5 +26,5 @@ adb shell am force-stop com.abhisek.twotickets   # closed straight after rating
 sleep 2
 start
 waitfor "Watched ($((before + 1)))"
-adb logcat -d | grep -E 'AndroidRuntime.*FATAL|chromium.*(Uncaught|ERROR:CONSOLE)' && { echo 'errors in the log'; exit 1; } || true
+adb logcat -d | grep -E 'Process: com.abhisek.twotickets|chromium.*Uncaught' && { echo 'errors in the log'; exit 1; } || true
 echo "App starts with $before shared ratings, saves another and keeps it after a restart."

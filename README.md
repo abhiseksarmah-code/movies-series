@@ -4,7 +4,7 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 
 - Every pick shows its cover, where to stream it in the UAE, its IMDb rating and its Rotten Tomatoes score.
 - 15 picks a page, with dropdowns for type, genre, language and platform.
-- **Watch Together** picks for both: it leans on what both rate highly and drops what either would dislike or has seen.
+- **Watch Together** picks movies neither of you has seen: it leans on what both rate highly and drops what either would dislike.
 - **Seen it** asks for a rating out of 5. That marks the title as watched and re-sorts that person's picks. The two tabs learn separately.
 - **Watch next** saves a title. Later the page asks "Did you watch it?" (after 3 hours for a movie, 2 days for a series).
 - In the Claude version, **Find new picks with Claude** adds titles that are not on the list, and **Check ratings** looks up one title.
@@ -48,5 +48,5 @@ It has no access to Claude, so a new title is added by picking its type and genr
 
 Read in December 2026 from published lists by What's on Netflix, Rotten Tomatoes, IMDb, Man of Many, FandomWire, Mental Floss, Comic Basics and Android Authority.
 Some of those lists are older than others, and some scores are for one season.
-Ratings that were not looked up are marked "about" in the app. Column 7 in `titles.js` records which is which.
+Ratings that were not looked up are named as approximate when you tap a title. Column 7 in `titles.js` records which is which.
 Streaming homes mostly follow who makes or carries the title in the UAE and were not checked one by one.
