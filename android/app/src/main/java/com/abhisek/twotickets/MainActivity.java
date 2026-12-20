@@ -103,6 +103,17 @@ public class MainActivity extends Activity {
             key.edit().putString("github", value).commit();
         }
 
+        /** Keys for the film databases, kept beside the GitHub key. */
+        @JavascriptInterface
+        public String getSecret(String name) {
+            return key.getString("secret-" + name, "");
+        }
+
+        @JavascriptInterface
+        public void setSecret(String name, String value) {
+            key.edit().putString("secret-" + name, value).commit();
+        }
+
         @JavascriptInterface
         public String version() {
             return "1." + updater.installed();

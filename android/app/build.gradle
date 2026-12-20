@@ -3,7 +3,7 @@ plugins { id 'com.android.application' }
 // The app shows the same page as the website: copy it in at build time, so there is only one copy to edit.
 def web = layout.buildDirectory.dir('web')
 def copyWeb = tasks.register('copyWeb', Sync) {
-    from(rootDir.parentFile) { include 'index.html', 'app.js', 'engine.js', 'titles.js', 'merge.js', 'covers.js', 'ratings.json' }
+    from(rootDir.parentFile) { include 'index.html', 'app.js', 'engine.js', 'titles.js', 'merge.js', 'covers.js', 'live.js', 'ratings.json' }
     into web
 }
 

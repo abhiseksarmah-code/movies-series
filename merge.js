@@ -21,6 +21,7 @@
       title: str(t.title, 120), year: num(t.year, 1900, 2100), type: t.type === 'movie' ? 'movie' : 'series', lang: str(t.lang, 30), about: str(t.about, 160),
       tags: words(t.tags, 8, 30), imdb: num(t.imdb, 1, 10), rt: num(t.rt, 0, 100), where: words(t.where, 4, 30), imdbOk: !!t.imdbOk, rtOk: !!t.rtOk, at: time(t.at)
     };
+    if (num(t.tmdb, 1, 1e9)) out.tmdb = t.tmdb;
     if (PEOPLE.includes(t.foundFor)) { out.foundFor = t.foundFor; out.why = str(t.why, 180); }
     if (time(t.checkedAt)) out.checkedAt = time(t.checkedAt);
     return out;

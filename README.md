@@ -2,7 +2,7 @@
 
 Movie and series picks for two people, with a tab each for **Abhi** and **Atrayee**.
 
-- Every pick shows its cover, where to stream it in the UAE, its IMDb rating and its Rotten Tomatoes score.
+- Every pick shows its cover, where it streams (India first, then any other country), its IMDb rating and its Rotten Tomatoes score.
 - 15 picks a page, with dropdowns for type, genre, language and platform.
 - **Watch Together** picks movies neither of you has seen: it leans on what both rate highly and drops what either would dislike.
 - **Seen it** asks for a rating out of 5. That marks the title as watched and re-sorts that person's picks. The two tabs learn separately.
@@ -16,7 +16,8 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 | `index.html` | Page and styles |
 | `app.js` | Tabs, saving, prompts to Claude |
 | `engine.js` | The learning: turns ratings into tag weights and scores every unseen title |
-| `titles.js` | Starter list of 152 titles, one line each |
+| `live.js` | The live search: every released movie and series on TMDB, with scores from OMDb |
+| `titles.js` | Starter list of 152 titles, used until a TMDB key is added |
 | `covers.js` | Addresses of the cover images, and the lookup for new titles. The pictures themselves are not in this repository |
 | `merge.js` | Combines copies of the ratings: the newer change to a title wins |
 | `ratings.json` | Both people's ratings |
@@ -28,6 +29,13 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 
 There are two versions: the Android app, and a Claude artifact that has a shared database and access to Claude.
 The Claude version cannot show covers, because its page blocks pictures from other sites.
+
+### Searching everything
+
+With a free TMDB key added under **Setup and sync**, the Android app recommends from every released movie and series on TMDB, in any language and from any country.
+It starts with what TMDB says goes with each highly rated title, then keeps paging through everything that fits the filters.
+A free OMDb key (1,000 look-ups a day) adds the IMDb and Rotten Tomatoes scores.
+Both keys stay on the phone. Search results are not stored in this repository; only titles somebody rates, saves or turns down are.
 
 ### How ratings are shared
 
@@ -49,4 +57,4 @@ It has no access to Claude, so a new title is added by picking its type and genr
 Read in December 2026 from published lists by What's on Netflix, Rotten Tomatoes, IMDb, Man of Many, FandomWire, Mental Floss, Comic Basics and Android Authority.
 Some of those lists are older than others, and some scores are for one season.
 Ratings that were not looked up are named as approximate when you tap a title. Column 7 in `titles.js` records which is which.
-Streaming homes mostly follow who makes or carries the title in the UAE and were not checked one by one.
+Streaming homes in the starter list mostly follow who makes or carries the title in India and were not checked one by one.

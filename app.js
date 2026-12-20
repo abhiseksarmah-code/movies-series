@@ -2,9 +2,9 @@
 // merge.js combines copies of the ratings, covers.js finds the pictures.
 (() => {
   const { TITLES, makeId } = TT_DATA, { recommend, together, matches, tasteSummary, toAsk, ASK_AFTER } = TT_ENGINE;
-  const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover } = TT_COVERS;
+  const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover } = TT_COVERS, { PLATFORMS, LANGUAGES } = TT_LIVE;
   const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both'], PAGE = 15;
-  const SERVICES = ['Netflix', 'Prime Video', 'OSN+', 'Disney+', 'Apple TV', 'STARZPLAY', 'SonyLIV'];
+  const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
   const GENRES = { Action: ['action'], Animation: ['animation'], Comedy: ['comedy'], Crime: ['crime'], Drama: ['drama'], Family: ['family'], Fantasy: ['fantasy'], History: ['history'], Horror: ['horror'], Music: ['music', 'musical'], Mystery: ['mystery'], Romance: ['romance'], 'Sci-fi': ['scifi'], Sport: ['sport'], Thriller: ['thriller'], War: ['war'] };
   const REPO = 'abhiseksarmah-code/movies-series', FILE = 'ratings.json';
   const TAGS = [...new Set(TITLES.flatMap(t => t.tags))];
@@ -40,15 +40,15 @@
     let old = {}; try { old = JSON.parse(read()) || {}; } catch {}
     fill(old);
     return {
-      async put(c, id, v) { data[c].set(id, v); write(JSON.stringify(snapshot())); render(); syncSoon(); },
-      all(d) { fill(d); write(JSON.stringify(snapshot())); render(); }
+      async put(c, id, v) { data[c].set(id, v); stale(); write(JSON.stringify(snapshot())); render(); syncSoon(); },
+      all(d) { fill(d); stale(); write(JSON.stringify(snapshot())); render(); }
     };
   }
   function sharedStore(db) {
     const heard = new Set();
     const timer = setTimeout(() => notice('Your list is taking a while to load. It will appear when the connection is back.'), 10000);
     for (const c in data) db.collection(c).onSnapshot(snap => {
-      data[c] = new Map(snap.docs.map(d => [d.id, d.data()]));
+      data[c] = new Map(snap.docs.map(d => [d.id, d.data()])); stale();
       if (!snap.metadata.fromCache) heard.add(c);
       if (heard.size === Object.keys(data).length) { clearTimeout(timer); if (!ready) { ready = true; notice(''); } }
       if (ready) render();
@@ -128,21 +128,34 @@
   function syncSoon() { if (IN_APP) { clearTimeout(state.timer); state.timer = setTimeout(sync, 2500); } }
 
   /* ---------- reading ---------- */
-  function catalogue() {
-    const all = new Map(TITLES.map(t => [t.id, t]));
+  // Everything known so far: the starter list, titles somebody added, and whatever the live search has brought in.
+  let cat = null, rankDirty = true;
+  const found2 = new Map(), facts = new Map(Object.entries(keep.get('tt-facts') || {}));
+  const stale = (reorder = true) => { cat = null; rankDirty = true; if (reorder && !ui.page) ui.order = null; };
+  const nameKey = t => t.type + ':' + t.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function build() {
+    const all = new Map(TITLES.map(t => [t.id, t])), names = new Map();
     data.titles.forEach((t, id) => { if (t?.title) all.set(id, { where: [], tags: [], ...t, id }); });
     data.checks.forEach((c, id) => { const t = all.get(id); if (t) all.set(id, { ...t, imdb: c.imdb ?? t.imdb, rt: c.rt ?? t.rt, where: c.where?.length ? c.where : t.where, imdbOk: c.imdb != null || t.imdbOk, rtOk: c.rt != null || t.rtOk, checkedAt: c.at }); });
-    return [...all.values()];
+    all.forEach(t => { const k = nameKey(t); names.set(k, [...(names.get(k) || []), t]); });
+    const twin = t => names.get(nameKey(t))?.find(x => x.tmdb === t.tmdb || !x.year || !t.year || Math.abs(x.year - t.year) <= 1);
+    const same = new Map(); // a live title that is already here under another id
+    found2.forEach((t, id) => { if (all.has(id)) return; const x = twin(t); if (x) { same.set(id, x.id); all.set(x.id, { ...x, tmdb: t.tmdb, poster: t.poster, score: t.score, votes: t.votes }); } else all.set(id, t); });
+    facts.forEach((f, id) => { const t = all.get(id); if (t) all.set(id, { ...t, tmdb: f.tmdb, tt: f.tt, poster: f.poster || t.poster, about: t.live ? f.about || t.about : t.about, where: f.where, from: f.from,
+      ...(f.scored ? { imdb: f.imdb ?? t.imdb, rt: f.rt ?? t.rt, imdbOk: f.imdb != null || t.imdbOk, rtOk: f.rt != null || t.rtOk } : {}), score: f.score || t.score }); });
+    cat = { list: [...all.values()], all, same };
   }
+  const world = () => { if (!cat) build(); return cat; };
+  const catalogue = () => world().list;
   const entriesOf = p => [...data.entries.values()].filter(e => e.person === p && e.status !== 'gone');
   const keyOf = (p, id) => p + '__' + id;
   const other = () => ui.person === 'abhi' ? 'atrayee' : 'abhi';
-  const titleOf = id => catalogue().find(t => t.id === id);
+  const titleOf = id => world().all.get(id);
   const filters = () => ({ genres: GENRES[ui.genre] || [], services: ui.service ? [ui.service] : [], lang: ui.lang });
 
   // The whole ranked list. With movies and series mixed, each page gets a share of both.
   function ranked(list) {
-    const opts = { ...filters(), limit: 999, boost: t => t.foundFor === ui.person ? 0.12 : 0 };
+    const opts = { ...filters(), limit: 999, boost: t => (t.foundFor === ui.person ? 0.12 : 0) + Math.min(0.32, 0.14 * who().reduce((n, p) => n + (liked[p].get(t.id) || 0), 0) / who().length) };
     const get = type => both() ? together(list, who().map(entriesOf), { ...opts, type }) : recommend(list, entriesOf(ui.person), { ...opts, type });
     if (ui.kind) return get(ui.kind);
     const s = get('series'), m = get('movie'), out = [];
@@ -153,14 +166,94 @@
     return out;
   }
 
+  /* ---------- the live search ---------- */
+  // Titles that TMDB says go with the ones a person rated highly, with a weight for how strongly.
+  const liked = { abhi: new Map(), atrayee: new Map() }, runs = new Map();
+  const keys = () => ({ tmdb: phone?.getSecret?.('tmdb') || '', omdb: phone?.getSecret?.('omdb') || '' });
+  const live = TT_LIVE.create({
+    keys, today: () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); },
+    async get(u, o) {
+      for (let n = 0; ; n++) {
+        const r = await fetch(u, o);
+        if (r.status === 429 && n < 3) { await new Promise(f => setTimeout(f, 1000 * (+r.headers.get('retry-after') || 2))); continue; }
+        if (!r.ok) throw { status: r.status };
+        return r.json();
+      }
+    }
+  });
+  const runKey = () => JSON.stringify([ui.person, ui.kind, ui.genre, ui.lang, ui.service]);
+  const run = () => { const k = runKey(); if (!runs.has(k)) runs.set(k, { page: 0, more: true, busy: false, total: 0 }); return runs.get(k); };
+  function bring(titles, on) {
+    for (const t of titles) { const old = found2.get(t.id); found2.set(t.id, { ...t, where: [...new Set([...(old?.where || []), ...(on ? [on] : [])])] }); }
+  }
+  // What TMDB says goes with each favourite. Every highly rated title is followed up once.
+  const followed = new Set();
+  const favourites = () => who().flatMap(p => entriesOf(p).filter(e => e.stars >= 4).sort((a, b) => b.stars - a.stars || b.at - a.at).slice(0, 14).map(e => [p, e, [p, e.titleId, e.stars].join()])).filter(f => !followed.has(f[2]));
+  async function follow() {
+    const todo = favourites(); if (!todo.length || !keys().tmdb) return;
+    todo.forEach(f => followed.add(f[2]));
+    const add = [];
+    await Promise.allSettled(todo.map(async ([p, e]) => {
+      const t = titleOf(e.titleId); if (!t) return;
+      const id = t.tmdb || ids[t.id] || (ids[t.id] = await live.find(t)); if (!id) return;
+      const got = await live.like({ type: t.type, tmdb: id }); bring(got);
+      got.forEach((g, i) => add.push([p, g.id, (e.stars - 3) / 2 * (1 - i / 40)]));
+    }));
+    keep.set('tt-ids', ids); stale(false); build();
+    add.forEach(([p, id, w]) => { const to = cat.same.get(id) || id; liked[p].set(to, (liked[p].get(to) || 0) + w); });
+    if (!ui.page) ui.order = null;
+  }
+  // Page after page of everything that fits the filters, as far as somebody cares to go.
+  async function explore() {
+    if (!keys().tmdb || !ready) return;
+    const x = run(), first = !x.page; if (x.busy || !x.more) return;
+    x.busy = true; x.error = ''; status();
+    const jobs = [], types = ui.kind ? [ui.kind] : ['movie', 'series'], tag = GENRES[ui.genre]?.[0], on = ui.service, lang = ui.lang, following = first ? follow() : null;
+    let more = false, total = 0;
+    for (const type of types) for (const sort of ['popular', 'best']) for (let n = 1; n <= 2; n++) jobs.push((async () => {
+      const b = await live.browse({ type, genre: tag, lang, platform: on, sort, page: x.page + n });
+      bring(b.titles, on); if (n === 2 && b.more) more = true; if (n === 1 && sort === 'popular') total += b.total || 0;
+    })());
+    const done = await Promise.allSettled(jobs), bad = done.find(d => d.status === 'rejected')?.reason;
+    await following;
+    x.busy = false;
+    if (done.every(d => d.status === 'rejected')) { x.error = [401, 403].includes(bad?.status) ? 'TMDB did not accept the key. Check it under Setup.' : 'Could not reach TMDB. Showing what is on this phone.'; }
+    else { x.page += 2; x.more = more; x.total = total || x.total; }
+    stale(false);
+    if (first && !ui.page) ui.order = null;
+    render();
+  }
+  const ids = keep.get('tt-ids') || {};
+  function status() {
+    const x = run(), on = !!keys().tmdb;
+    $('live').hidden = !on; $('live').textContent = x.error || (x.busy && !x.page ? 'Searching every movie and series…' : x.total ? `Picking from ${x.total.toLocaleString('en')} matching titles.` : '');
+    $('setup').hidden = !IN_APP || on;
+  }
+  // Streaming home, scores and full description, fetched as tickets come into view and kept for a week.
+  const asking = new Set();
+  async function learnMore(t) {
+    if (!keys().tmdb || asking.has(t.id)) return;
+    const f = facts.get(t.id); if (f && f.at > Date.now() - 7 * 864e5 && (f.scored || !keys().omdb || !f.tt)) return;
+    asking.add(t.id);
+    const d = await live.details(t).catch(() => null);
+    if (d) {
+      facts.delete(t.id); facts.set(t.id, d); while (facts.size > 900) facts.delete(facts.keys().next().value);
+      clearTimeout(learnMore.t); learnMore.t = setTimeout(() => keep.set('tt-facts', Object.fromEntries(facts)), 800);
+      cat = null; const now = titleOf(t.id), el = document.querySelector(`.ticket[data-ticket="${CSS.escape(t.id)}"]`);
+      if (now && el && !el.contains(document.activeElement)) el.outerHTML = card(now);
+      if (now && $('info').open && $('info').dataset.id === t.id) info(t.id);
+    }
+    asking.delete(t.id);
+  }
+
   /* ---------- covers ---------- */
   const found = keep.get('tt-covers') || {}, broken = new Set(), queue = new Set();
   let looking = false;
-  const coverOf = t => broken.has(t.id) ? null : COVERS[t.id] || (found[t.id]?.url ?? null);
+  const coverOf = t => broken.has(t.id) ? null : t.poster || COVERS[t.id] || (found[t.id]?.url ?? null);
   function cover(t) {
     if (!PICTURES) return '';
     const u = coverOf(t);
-    if (!u && !broken.has(t.id) && !(found[t.id]?.at > Date.now() - 7 * 864e5)) { queue.add(t.id); lookNext(); }
+    if (!u && !t.live && !broken.has(t.id) && !(found[t.id]?.at > Date.now() - 7 * 864e5)) { queue.add(t.id); lookNext(); }
     return `<span class="cover" data-cover="${esc(t.id)}"><span>${esc(t.title)}</span>${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
   }
   async function lookNext() {
@@ -187,11 +280,11 @@
   const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   // The two logos load from Wikimedia Commons. Where they cannot, the name stands in.
   const LOGOS = { IMDb: 'https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg', 'Rotten Tomatoes': 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Rotten_Tomatoes.svg' };
-  const score = (v, unit, name) => v == null ? '' : `<span>${PICTURES && !broken.has(name) ? `<img class="logo" data-logo="${name}" src="${LOGOS[name]}" alt="${name}" referrerpolicy="no-referrer">` : name}<b>${unit ? Math.round(v) + unit : Number(v).toFixed(1)}</b></span>`;
-  const stub = t => `<div class="stub">${score(t.imdb, '', 'IMDb')}${score(t.rt, '%', 'Rotten Tomatoes')}</div>`;
+  const score = (v, unit, name) => v == null ? '' : `<span>${PICTURES && LOGOS[name] && !broken.has(name) ? `<img class="logo" data-logo="${name}" src="${LOGOS[name]}" alt="${name}" referrerpolicy="no-referrer">` : name}<b>${unit ? Math.round(v) + unit : Number(v).toFixed(1)}</b></span>`;
+  const stub = t => `<div class="stub">${t.imdb == null ? score(t.score, '', 'TMDB') : score(t.imdb, '', 'IMDb')}${score(t.rt, '%', 'Rotten Tomatoes')}</div>`;
   const genres = t => Object.keys(GENRES).filter(g => GENRES[g].some(x => (t.tags || []).includes(x)));
-  const where = t => t.where?.length ? esc(t.where.join(', ')) : 'Streaming varies';
-  const card = t => `<article class="ticket">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" aria-hidden="true" tabindex="-1">${cover(t)}</button>` : ''}
+  const where = t => t.where?.length ? esc(t.where.join(', ') + (t.from ? ` (${t.from})` : '')) : 'Streaming varies';
+  const card = t => `<article class="ticket" data-ticket="${esc(t.id)}">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" aria-hidden="true" tabindex="-1">${cover(t)}</button>` : ''}
     <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3>${t.about ? `<p class="about">${esc(t.about)}</p>` : ''}<p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).slice(0, 3).join(', '))}</p><p class="on">${where(t)}</p>
     <p class="acts"><button class="btn go" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="btn" data-act="next" data-id="${esc(t.id)}">Watch next</button></p></div>${stub(t)}</article>`;
   const row = (t, end) => `<li><span><b>${esc(t.title)}</b><small>${esc(meta(t))}</small></span>${end}</li>`;
@@ -207,7 +300,7 @@
   let picks = [], wasCold = null;
   function render() {
     if (!ready) return;
-    const hadFocus = $('panel').contains(document.activeElement), p = ui.person, list = catalogue(), byId = new Map(list.map(t => [t.id, t]));
+    const hadFocus = $('panel').contains(document.activeElement), p = ui.person, list = catalogue(), byId = world().all;
     const two = both(), [ea, eb] = [entriesOf('abhi'), entriesOf('atrayee')];
     // Watching together: what both have saved. Otherwise one person's own list.
     const es = two ? ea.filter(e => e.status === 'next' && eb.some(x => x.titleId === e.titleId && x.status === 'next')) : entriesOf(p);
@@ -226,16 +319,26 @@
     const thin = two ? who().filter(x => entriesOf(x).filter(e => e.stars).length < 3).map(x => PEOPLE[x]) : [];
     $('hint').hidden = !two; $('hint').textContent = thin.length === 2 ? 'Rate at least three titles each, and this list will fit you both.'
       : thin.length ? `${thin[0]} has few ratings so far, so these lean on the other’s taste.` : 'Movies neither of you has seen, picked from both your ratings.';
-    picks = ranked(list);
-    const pages = Math.max(1, Math.ceil(picks.length / PAGE)); ui.page = Math.min(ui.page, pages - 1);
-    $('picks').innerHTML = picks.slice(ui.page * PAGE, (ui.page + 1) * PAGE).map(r => card(r.title)).join('') || '<p class="dim">Nothing matches. Try another filter.</p>';
+    if (rankDirty || !picks.length) {
+      picks = ranked(list); rankDirty = false;
+      // Titles that arrive while somebody is reading go to the end, so the page does not move under them.
+      if (ui.order) { const at = new Map(ui.order.map((id, i) => [id, i])); picks = picks.map((r, i) => [at.get(r.title.id) ?? 1e6 + i, r]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
+      ui.order = picks.map(r => r.title.id);
+    }
+    const x = run(), liveOn = !!keys().tmdb;
+    const pages = Math.max(1, Math.ceil(picks.length / PAGE)), growing = liveOn && x.more && !x.error; if (!growing) ui.page = Math.min(ui.page, pages - 1);
+    const shown = picks.slice(ui.page * PAGE, (ui.page + 1) * PAGE).map(r => titleOf(r.title.id) || r.title);
+    $('picks').innerHTML = shown.map(card).join('') || `<p class="dim">${growing ? 'Searching…' : 'Nothing matches. Try another filter.'}</p>`;
+    shown.forEach(learnMore); status();
+    if (liveOn && (!x.page || picks.length < (ui.page + 2) * PAGE)) setTimeout(explore);
+    else if (liveOn && x.page && favourites().length) setTimeout(() => follow().then(render));
     $('kind').value = ui.kind; $('kind').hidden = two;
     options($('genre'), 'Genre', Object.keys(GENRES), ui.genre);
-    options($('lang'), 'Language', [...new Set(list.map(t => t.lang).filter(Boolean))].sort(), ui.lang);
-    options($('service'), 'Platform', [...new Set([...SERVICES, ...list.flatMap(t => t.where || [])])], ui.service);
-    $('pager').hidden = pages < 2;
-    $('prev').disabled = !ui.page; $('next-page').disabled = ui.page >= pages - 1;
-    $('page-no').textContent = `${ui.page + 1} of ${pages}`;
+    options($('lang'), 'Language', (liveOn ? LANGUAGES : [...new Set(list.map(t => t.lang).filter(Boolean))]).slice().sort(), ui.lang);
+    options($('service'), 'Platform', liveOn ? PLATFORMS : [...new Set([...SERVICES, ...TITLES.flatMap(t => t.where)])], ui.service);
+    $('pager').hidden = pages < 2 && !growing;
+    $('prev').disabled = !ui.page; $('next-page').disabled = ui.page >= pages - 1 && !growing;
+    $('page-no').textContent = growing ? `Page ${ui.page + 1}` : `${ui.page + 1} of ${pages}`;
     $('find').hidden = !sample || two; $('find').disabled = !rated.length || !!ui.busy.find;
     $('find').textContent = ui.busy.find ? 'Looking…' : 'Find new picks with Claude';
 
@@ -247,10 +350,10 @@
     const cold = !two && rated.length < 3, d = $('rate-d'); d.hidden = two;
     if (cold !== wasCold) { wasCold = cold; d.open = cold; cold ? $('picks-s').before(d) : $('picks-s').after(d); }
     $('rate-p').textContent = cold ? `Rate ${rated.length ? 3 - rated.length + ' more' : 'three'} to get picks made for you.` : 'The more you rate, the better the picks.';
-    const start = [...STARTERS.map(n => list.find(t => t.title === n)), ...list].filter((t, i, a) => t && !has.has(t.id) && a.indexOf(t) === i);
+    const start = [...STARTERS.map(n => TITLES.find(t => t.title === n)), ...TITLES].filter((t, i, a) => t && !has.has(t.id) && a.indexOf(t) === i);
     const from = start.length ? (ui.shuffle * 5) % start.length : 0;
     $('rate').innerHTML = start.slice(from, from + 5).map(t => row(t, stars(t.id, t.title))).join('');
-    if ($('known').dataset.n !== String(list.length)) { $('known').innerHTML = list.map(t => `<option value="${esc(t.title)}">`).join(''); $('known').dataset.n = list.length; }
+    if (!$('known').dataset.n) suggest([]);
 
     const seen = es.filter(e => e.status === 'watched').sort((a, b) => b.at - a.at), sum = tasteSummary(list, es, 4);
     $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `${PEOPLE[p] || 'Your'}’s ratings (${seen.length})`;
@@ -262,11 +365,13 @@
   function renderSync() {
     $('sync-d').hidden = $('sync-top').hidden = !IN_APP;
     $('sync-text').textContent = state.text || 'Checking…';
-    $('key-on').hidden = !key(); $('key-off').hidden = !!key();
+    document.querySelectorAll('#keys [data-key]').forEach(d => { const on = hasKey(d.dataset.key); d.querySelector('.on-key').hidden = !on; d.querySelector('.off-key').hidden = on; });
+    status();
   }
   function info(id) {
-    const r = picks.find(x => x.title.id === id), t = r?.title || titleOf(id), b = r?.because, p = ui.person;
-    const links = [['IMDb', 'https://www.imdb.com/find/?q='], ['Rotten Tomatoes', 'https://www.rottentomatoes.com/search?search='], ['Where to watch', 'https://www.justwatch.com/ae/search?q=']];
+    const r = picks.find(x => x.title.id === id), t = titleOf(id) || r?.title, b = r?.because, p = ui.person;
+    const q = encodeURIComponent(t.title), links = [['IMDb', t.tt ? 'https://www.imdb.com/title/' + t.tt + '/' : 'https://www.imdb.com/find/?q=' + q], ['Rotten Tomatoes', 'https://www.rottentomatoes.com/search?search=' + q], ['Where to watch', 'https://www.justwatch.com/in/search?q=' + q]];
+    $('info').dataset.id = id; learnMore(t);
     const reason = (x, name) => x ? `${name ? name + ' gave' : 'Picked because you gave'} ${x.title} ${x.stars} out of 5.` : '';
     const why = both() ? who().map((x, i) => reason(r?.becauses?.[i], PEOPLE[x])).filter(Boolean).join(' ') : t.foundFor === p && t.why ? t.why : reason(b);
     const also = !both() && entriesOf(other()).filter(e => e.stars).length >= 3 && recommend(catalogue(), entriesOf(other()), { limit: 30 }).some(x => x.title.id === id);
@@ -274,7 +379,7 @@
     $('info-body').innerHTML = `<div class="ticket">${cover(t)}<div class="main"><h2>${esc(t.title)}</h2><p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).join(', '))}</p><p class="on">${where(t)}</p></div>${stub(t)}</div>
       <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${also ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
       ${guess ? `<p class="dim">The ${guess} rating is approximate. Open the link for the live one.</p>` : ''}
-      <p class="acts">${links.map(([n, u]) => `<a href="${esc(u + encodeURIComponent(t.title))}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>
+      <p class="acts">${links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>
       <p class="acts"><button class="btn" data-act="skip" data-id="${esc(id)}">Not for ${both() ? 'us' : 'me'}</button>${sample && canSearch ? `<button class="btn" data-act="check" data-id="${esc(id)}" ${ui.busy[id] ? 'disabled' : ''}>${ui.busy[id] ? 'Checking…' : 'Check ratings'}</button>` : ''}<button class="btn" data-close>Close</button></p></div>`;
     if (!$('info').open) $('info').showModal();
   }
@@ -290,6 +395,8 @@
   // edit(entry before, person) gives each person's new line, or null to leave theirs alone. One Undo covers them all.
   async function setEntry(id, edit, said, people = who()) {
     const t = titleOf(id), undoing = [];
+    if (t?.live && !data.titles.has(id) && !await save(() => store.put('titles', id, { title: t.title, year: t.year, type: t.type, lang: t.lang, about: (t.about || '').slice(0, 160), tags: t.tags.slice(0, 8), imdb: t.imdb, rt: t.rt, where: [], imdbOk: !!t.imdbOk, rtOk: !!t.rtOk, tmdb: t.tmdb, at: Date.now() }))) return false;
+    if (!ui.page) ui.order = null;
     for (const p of people) {
       const k = keyOf(p, id), before = data.entries.get(k), patch = typeof edit === 'function' ? edit(before, p) : edit;
       if (!patch) continue;
@@ -335,12 +442,12 @@
       acts[b.dataset.act](b.dataset.id, +b.dataset.n);
     }
   });
-  function pickPerson(p) { ui.person = p; loadFilters(); wasCold = null; try { localStorage.setItem('tt-person', p); } catch {} render(); }
+  function pickPerson(p) { ui.person = p; loadFilters(); ui.order = null; stale(); wasCold = null; try { localStorage.setItem('tt-person', p); } catch {} render(); }
   document.querySelector('[role=tablist]').addEventListener('keydown', e => {
     const by = { ArrowLeft: 2, ArrowRight: 1 }[e.key]; if (!by) return;
     pickPerson(TABS[(TABS.indexOf(ui.person) + by) % 3]); $('tab-' + ui.person).focus();
   });
-  for (const f of ['kind', 'genre', 'lang', 'service']) $(f).onchange = e => { ui[f] = e.target.value; ui.page = 0; keep.set('tt-filters-' + ui.person, { kind: ui.kind, genre: ui.genre, lang: ui.lang, service: ui.service }); render(); };
+  for (const f of ['kind', 'genre', 'lang', 'service']) $(f).onchange = e => { ui[f] = e.target.value; ui.page = 0; ui.order = null; stale(); keep.set('tt-filters-' + ui.person, { kind: ui.kind, genre: ui.genre, lang: ui.lang, service: ui.service }); render(); };
   const turn = by => { ui.page += by; render(); $('picks-s').scrollIntoView(); };
   $('prev').onclick = () => turn(-1); $('next-page').onclick = () => turn(1);
   $('toast').lastChild.onclick = () => { $('toast').hidden = true; undo?.(); };
@@ -348,8 +455,22 @@
   $('find').onclick = findNew;
   $('add').onsubmit = e => e.preventDefault();
   $('add-stars').innerHTML = stars('', 'this title').replace(/^<span[^>]*>|<\/span>$/g, '');
-  $('key-save').onclick = () => { const v = $('key').value.trim(); if (!v) return $('key').focus(); phone.setKey(v); $('key').value = ''; state.text = 'Checking the key…'; renderSync(); sync(); };
-  $('key-drop').onclick = () => { phone.setKey(''); renderSync(); sync(); };
+  // The three keys. Each stays on this phone.
+  const hasKey = k => k === 'github' ? !!key() : !!keys()[k];
+  async function setKey(k, v) {
+    if (k === 'github') { phone.setKey(v); state.text = v ? 'Checking the key…' : ''; renderSync(); return sync(); }
+    phone.setSecret(k, v); renderSync();
+    if (k === 'tmdb') { runs.clear(); ui.page = 0; ui.order = null; stale(); }
+    if (v && k === 'tmdb') try { await live.test(); toast('Every movie and series is now included.'); $('sync-d').open = false; scrollTo(0, 0); } catch (e) { toast(e?.status === 401 ? 'TMDB did not accept that key.' : 'Saved, but TMDB could not be reached.'); if (e?.status === 401) { phone.setSecret(k, ''); renderSync(); } }
+    if (v && k === 'omdb') toast('Saved. Scores fill in as you browse.');
+    render();
+  }
+  $('keys').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const k = b.closest('[data-key]').dataset.key;
+    if (b.dataset.do === 'remove') return setKey(k, '');
+    const box = b.closest('[data-key]').querySelector('input'), v = box.value.trim(); if (!v) return box.focus(); box.value = ''; setKey(k, v);
+  };
+  $('setup-go').onclick = () => { $('sync-d').open = true; $('sync-d').scrollIntoView(); };
   // Sync at the top: everything on this phone and everything on GitHub, both people, right now.
   $('sync-top').onclick = async () => {
     if (state.busy) return;
@@ -362,7 +483,7 @@
   };
 
   /* ---------- asking Claude ---------- */
-  const SHAPE = `{"title": string, "year": number, "type": "movie" or "series", "lang": original language in English, "tags": 4 to 7 strings, only from the list, "about": one plain sentence under 100 characters in your own words, "imdb": number or null, "rt": Rotten Tomatoes critics percentage or null, "where": array of streaming services that carry it in the United Arab Emirates, using these names when they apply: ${SERVICES.join(', ')}}`;
+  const SHAPE = `{"title": string, "year": number, "type": "movie" or "series", "lang": original language in English, "tags": 4 to 7 strings, only from the list, "about": one plain sentence under 100 characters in your own words, "imdb": number or null, "rt": Rotten Tomatoes critics percentage or null, "where": array of streaming services that carry it, going by India where possible, using these names when they apply: ${SERVICES.join(', ')}}`;
   function clean(raw) {
     const title = str(raw?.title, 120), year = num(raw?.year, 1900, 2100);
     if (!title || !year) return null;
@@ -395,8 +516,8 @@ ${no.length ? '\nThey turned these down:\n' + no.join('\n') : ''}
 Rules:
 - Work out what the high ratings share and what the low ratings share. Suggest titles that fit, including at least two from the last two years and one less obvious choice.
 ${ui.genre ? `- Every title must be ${ui.genre}.\n` : ''}${ui.lang ? `- The original language must be ${ui.lang}.\n` : ''}- ${ui.kind ? 'All six must be ' + (ui.kind === 'movie' ? 'movies.' : 'series.') : 'Mix movies and series.'}
-- The viewer lives in the United Arab Emirates. Each title must be out already and streamable there${ui.service ? ' on ' + ui.service : ''}.
-- ${canSearch ? 'Search the web for each title to confirm its current IMDb rating, Rotten Tomatoes critics score and UAE streaming service. Use null for a rating you could not find. Never guess.' : 'Use null for any rating you are not sure of.'}
+- Titles can come from any country and any service, as long as they are already released${ui.service ? '. They must stream on ' + ui.service : ''}.
+- ${canSearch ? 'Search the web for each title to confirm its current IMDb rating, Rotten Tomatoes critics score and where it streams, going by India where possible. Use null for a rating you could not find. Never guess.' : 'Use null for any rating you are not sure of.'}
 - Do not suggest any of these: ${list.map(t => t.title).join('; ')}.
 
 Tags to choose from: ${TAGS.join(', ')}.
@@ -413,7 +534,7 @@ Reply with only a JSON array of six objects shaped like ${SHAPE}, each with one 
   async function check(id) {
     const t = titleOf(id); ui.busy[id] = true; info(id);
     try {
-      const r = await sample.json(`Search the web for the ${t.type} "${t.title}"${t.year ? ` (${t.year})` : ''}. Find its current IMDb rating, its Rotten Tomatoes critics score and which streaming services carry it in the United Arab Emirates. Use null or an empty array for anything you could not confirm. Never guess.
+      const r = await sample.json(`Search the web for the ${t.type} "${t.title}"${t.year ? ` (${t.year})` : ''}. Find its current IMDb rating, its Rotten Tomatoes critics score and which streaming services carry it, going by India where possible. Use null or an empty array for anything you could not confirm. Never guess.
 Reply with only JSON: {"imdb": number or null, "rt": number or null, "where": array of service names, using these when they apply: ${SERVICES.join(', ')}}`, opts());
       const c = { imdb: num(r?.imdb, 1, 10), rt: num(r?.rt, 0, 100), where: words(r?.where, 4, 30) };
       if (c.imdb == null && c.rt == null && !c.where.length) toast(`Nothing could be confirmed for ${t.title}.`);
@@ -434,16 +555,29 @@ Reply with only JSON: {"imdb": number or null, "rt": number or null, "where": ar
       d.showModal();
     });
   }
+  let hits = [];
+  function suggest(list) {
+    hits = list; $('known').dataset.n = 1;
+    $('known').innerHTML = [...list.map(t => `${t.title} (${t.year})`), ...(list.length ? [] : TITLES.map(t => t.title))].map(v => `<option value="${esc(v)}">`).join('');
+  }
+  $('q').oninput = () => {
+    clearTimeout(suggest.t); const q = $('q').value.trim();
+    if (q.length < 2 || !keys().tmdb || hits.some(t => `${t.title} (${t.year})` === q)) return;
+    suggest.t = setTimeout(async () => { const got = await live.search(q).catch(() => []); if ($('q').value.trim() === q && got.length) suggest(got); }, 350);
+  };
   async function addTitle(n) {
     const q = $('q').value.trim(), p = ui.person;
     if (!q) { $('q').focus(); return toast('Type a title first, then tap the stars.'); }
     if (ui.busy.add) return;
-    let t = catalogue().find(x => x.title.toLowerCase() === q.toLowerCase());
+    let t = hits.find(x => `${x.title} (${x.year})` === q);
+    if (!t && keys().tmdb) { ui.busy.add = true; const got = await live.search(q).catch(() => []); ui.busy.add = false; t = got.find(x => x.title.toLowerCase() === q.toLowerCase()) || got[0]; }
+    if (t) { bring([t]); stale(); t = titleOf(world().same.get(t.id) || t.id); }
+    t ||= catalogue().find(x => x.title.toLowerCase() === q.toLowerCase());
     if (!t) {
       let got = null;
       if (sample) {
         ui.busy.add = true; toast(`Looking up ${q}…`);
-        try { got = clean(await sample.json(`A viewer says they have watched "${q}". Identify the movie or series they most likely mean${canSearch ? ', searching the web if needed for its ratings and UAE streaming service' : ''}. If nothing matches, reply null.
+        try { got = clean(await sample.json(`A viewer says they have watched "${q}". Identify the movie or series they most likely mean${canSearch ? ', searching the web if needed for its ratings and where it streams' : ''}. If nothing matches, reply null.
 Tags to choose from: ${TAGS.join(', ')}.
 Reply with only JSON shaped like ${SHAPE}, or null.`, opts())); } catch (e) { toast(claudeError(e)); ui.busy.add = false; return; }
         ui.busy.add = false;
@@ -468,7 +602,7 @@ Reply with only JSON shaped like ${SHAPE}, or null.`, opts())); } catch (e) { to
   }
 
   /* ---------- start ---------- */
-  addEventListener('claude:export', e => { if (ready) e.detail.setRows('#picks', picks.map(r => ({ For: PEOPLE[ui.person] || 'Both', Title: r.title.title, Year: r.title.year, Type: r.title.type, 'Stream in UAE': r.title.where.join(', '), IMDb: r.title.imdb ?? '', 'Rotten Tomatoes': r.title.rt ?? '' }))); });
+  addEventListener('claude:export', e => { if (ready) e.detail.setRows('#picks', picks.map(r => ({ For: PEOPLE[ui.person] || 'Both', Title: r.title.title, Year: r.title.year, Type: r.title.type, 'Streams on': r.title.where.join(', '), IMDb: r.title.imdb ?? '', 'Rotten Tomatoes': r.title.rt ?? '' }))); });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ person: ui.person, page: ui.page, q: $('q').value }));
   const boot = d => { if (TABS.includes(d?.person)) { ui.person = d.person; loadFilters(); } if (d?.page) ui.page = d.page; if (d?.q) $('q').value = d.q; $('covers-by').hidden = !PICTURES; start(); startClaude(); };

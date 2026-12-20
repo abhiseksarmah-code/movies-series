@@ -1,5 +1,5 @@
 // Starter list for Two Tickets.
-// One line per title: name | year | M(ovie) or S(eries) | UAE streaming home | IMDb | Rotten Tomatoes % | looked up | language | tags | what it is
+// One line per title: name | year | M(ovie) or S(eries) | streaming home in India | IMDb | Rotten Tomatoes % | looked up | language | tags | what it is
 //   looked up: b = both ratings were read from a published list (Dec 2026), i = IMDb only, r = Rotten Tomatoes only, - = neither.
 //   A rating that was not looked up is shown in the app with "about" until somebody taps "Check ratings".
 //   An empty streaming home means it moves between services.
@@ -77,34 +77,34 @@ Silo|2023|S|Apple TV|8.1|93|b|English|scifi,mystery,thriller,dystopia,survival,t
 The Morning Show|2019|S|Apple TV|8.1|68|i|English|drama,workplace,power,politics|Scandal and ambition behind a breakfast news programme.
 Dark Matter|2024|S|Apple TV|7.7|82|i|English|scifi,thriller,mind-bending,family ties,twisty,marriage|A physicist is pulled into another version of his life and wants his own back.
 Presumed Innocent|2024|S|Apple TV|7.7|78|i|English|legal,thriller,crime,twisty,marriage,drama|A prosecutor is charged with killing the colleague he loved.
-Chernobyl|2019|S|OSN+|9.3|95|b|English|drama,history,true story,dark,tense,survival|The reactor explodes, then the lying starts.
-Band of Brothers|2001|S|OSN+|9.4|97|b|English|war,history,drama,true story,friendship,epic,moving|One American paratroop company from training to the end of the war.
-The Wire|2002|S|OSN+|9.3|94|b|English|crime,drama,police,gritty,politics,slow burn,power|Baltimore's drug trade seen from every side of the law.
-The Sopranos|1999|S|OSN+|9.2|92|b|English|crime,drama,mafia,family ties,dark,antihero,marriage|A mob boss starts seeing a therapist.
-Succession|2018|S|OSN+|8.8|94|b|English|drama,satirical,power,family ties,witty,dark|Four siblings circle their father's media empire.
-Game of Thrones|2011|S|OSN+|9.2|89|b|English|fantasy,drama,epic,power,politics,war,family ties|Noble houses fight for a throne while winter comes.
-Veep|2012|S|OSN+|8.4|93|b|English|comedy,politics,satirical,witty,workplace|A vice president with no power and a very foul-mouthed team.
-Silicon Valley|2014|S|OSN+|8.5|94|b|English|comedy,satirical,workplace,underdog,witty|A shy coder tries to build a startup without losing it.
-Barry|2018|S|OSN+|8.3|99|b|English|comedy,crime,dark,antihero,tense|A hitman finds an acting class and wants a new life.
-The Leftovers|2014|S|OSN+|8.3|91|b|English|drama,mystery,supernatural,moving,mind-bending,slow burn|Two per cent of people vanish. Everyone else has to carry on.
-True Detective|2014|S|OSN+|8.9|79|i|English|crime,mystery,detective,dark,slow burn,police|A new case and a new pair of haunted detectives each season.
-Mare of Easttown|2021|S|OSN+|8.4|95|r|English|crime,mystery,detective,small town,family ties,moving,police|A worn-down detective investigates a murder among people she knows.
-Sharp Objects|2018|S|OSN+|8.0|92|r|English|mystery,crime,drama,dark,small town,family ties,slow burn|A reporter goes home to cover a murder, and to face her mother.
-Big Little Lies|2017|S|OSN+|8.4|89|r|English|drama,mystery,marriage,friendship,dark,twisty|Perfect seaside mothers and a death at the school fundraiser.
-The White Lotus|2021|S|OSN+|8.0|90|-|English|comedy,drama,satirical,mystery,dark,marriage|Rich guests, a luxury resort, and someone always ends up dead.
-The Last of Us|2023|S|OSN+|8.5|94|-|English|drama,survival,horror,dystopia,moving,action|A smuggler crosses a ruined America with a girl who might save it.
-The Penguin|2024|S|OSN+|8.6|95|-|English|crime,drama,mafia,power,dark,antihero,gritty|Oz Cobb claws his way up Gotham's underworld.
-Schitt's Creek|2015|S|OSN+|8.5|93|-|English|comedy,warm,feel-good,family ties,small town,quirky|A spoiled family loses everything except a town they bought as a joke.
+Chernobyl|2019|S|JioHotstar|9.3|95|b|English|drama,history,true story,dark,tense,survival|The reactor explodes, then the lying starts.
+Band of Brothers|2001|S|JioHotstar|9.4|97|b|English|war,history,drama,true story,friendship,epic,moving|One American paratroop company from training to the end of the war.
+The Wire|2002|S|JioHotstar|9.3|94|b|English|crime,drama,police,gritty,politics,slow burn,power|Baltimore's drug trade seen from every side of the law.
+The Sopranos|1999|S|JioHotstar|9.2|92|b|English|crime,drama,mafia,family ties,dark,antihero,marriage|A mob boss starts seeing a therapist.
+Succession|2018|S|JioHotstar|8.8|94|b|English|drama,satirical,power,family ties,witty,dark|Four siblings circle their father's media empire.
+Game of Thrones|2011|S|JioHotstar|9.2|89|b|English|fantasy,drama,epic,power,politics,war,family ties|Noble houses fight for a throne while winter comes.
+Veep|2012|S|JioHotstar|8.4|93|b|English|comedy,politics,satirical,witty,workplace|A vice president with no power and a very foul-mouthed team.
+Silicon Valley|2014|S|JioHotstar|8.5|94|b|English|comedy,satirical,workplace,underdog,witty|A shy coder tries to build a startup without losing it.
+Barry|2018|S|JioHotstar|8.3|99|b|English|comedy,crime,dark,antihero,tense|A hitman finds an acting class and wants a new life.
+The Leftovers|2014|S|JioHotstar|8.3|91|b|English|drama,mystery,supernatural,moving,mind-bending,slow burn|Two per cent of people vanish. Everyone else has to carry on.
+True Detective|2014|S|JioHotstar|8.9|79|i|English|crime,mystery,detective,dark,slow burn,police|A new case and a new pair of haunted detectives each season.
+Mare of Easttown|2021|S|JioHotstar|8.4|95|r|English|crime,mystery,detective,small town,family ties,moving,police|A worn-down detective investigates a murder among people she knows.
+Sharp Objects|2018|S|JioHotstar|8.0|92|r|English|mystery,crime,drama,dark,small town,family ties,slow burn|A reporter goes home to cover a murder, and to face her mother.
+Big Little Lies|2017|S|JioHotstar|8.4|89|r|English|drama,mystery,marriage,friendship,dark,twisty|Perfect seaside mothers and a death at the school fundraiser.
+The White Lotus|2021|S|JioHotstar|8.0|90|-|English|comedy,drama,satirical,mystery,dark,marriage|Rich guests, a luxury resort, and someone always ends up dead.
+The Last of Us|2023|S|JioHotstar|8.5|94|-|English|drama,survival,horror,dystopia,moving,action|A smuggler crosses a ruined America with a girl who might save it.
+The Penguin|2024|S|JioHotstar|8.6|95|-|English|crime,drama,mafia,power,dark,antihero,gritty|Oz Cobb claws his way up Gotham's underworld.
+Schitt's Creek|2015|S||8.5|93|-|English|comedy,warm,feel-good,family ties,small town,quirky|A spoiled family loses everything except a town they bought as a joke.
 The Boys|2019|S|Prime Video|8.6|93|-|English|action,satirical,dark,superhero,comedy,power|Ordinary people take on corporate superheroes who are monsters.
 Fleabag|2016|S|Prime Video|8.7|100|-|English|comedy,drama,witty,moving,family ties,romance|A Londoner jokes to the camera so she does not have to grieve.
 The Marvelous Mrs. Maisel|2017|S|Prime Video|8.7|90|-|English|comedy,drama,history,witty,underdog,marriage|A 1950s housewife turns her broken marriage into stand-up.
 Fallout|2024|S|Prime Video|8.3|94|-|English|scifi,action,dystopia,satirical,quirky,survival|A cheerful vault-dweller meets the wasteland above.
 Reacher|2022|S|Prime Video|8.0|96|-|English|action,crime,mystery,small town,detective|A very large ex-soldier walks into town and finds trouble.
-The Bear|2022|S|Disney+|8.5|92|-|English|drama,comedy,food,workplace,family ties,tense,moving|A fine-dining chef inherits his brother's chaotic sandwich shop.
-Shōgun|2024|S|Disney+|8.6|99|-|Japanese|drama,history,epic,politics,power,war|A shipwrecked English sailor lands in the middle of a Japanese power struggle.
-Andor|2022|S|Disney+|8.6|96|-|English|scifi,thriller,politics,spy,gritty,slow burn,epic|How a thief becomes a rebel, with barely a lightsaber in sight.
-Only Murders in the Building|2021|S|Disney+|8.1|94|-|English|comedy,mystery,witty,friendship,quirky,crime|Three neighbours start a podcast about a murder upstairs.
-Outlander|2014|S|STARZPLAY|8.4|90|-|English|romance,history,drama,time travel,epic,marriage|A wartime nurse falls through time into the arms of a Highlander.
+The Bear|2022|S|JioHotstar|8.5|92|-|English|drama,comedy,food,workplace,family ties,tense,moving|A fine-dining chef inherits his brother's chaotic sandwich shop.
+Shōgun|2024|S|JioHotstar|8.6|99|-|Japanese|drama,history,epic,politics,power,war|A shipwrecked English sailor lands in the middle of a Japanese power struggle.
+Andor|2022|S|JioHotstar|8.6|96|-|English|scifi,thriller,politics,spy,gritty,slow burn,epic|How a thief becomes a rebel, with barely a lightsaber in sight.
+Only Murders in the Building|2021|S|JioHotstar|8.1|94|-|English|comedy,mystery,witty,friendship,quirky,crime|Three neighbours start a podcast about a murder upstairs.
+Outlander|2014|S||8.4|90|-|English|romance,history,drama,time travel,epic,marriage|A wartime nurse falls through time into the arms of a Highlander.
 Laapataa Ladies|2023|M|Netflix|8.3|100|-|Hindi|comedy,drama,warm,feel-good,small town,satirical,marriage|Two veiled brides get swapped on a train.
 Homebound|2025|M|Netflix|8.0|97|-|Hindi|drama,friendship,moving,underdog,true story|Two friends from a north Indian village chase police jobs and respect.
 Chak De! India|2007|M|Netflix|8.1||-|Hindi|sport,drama,underdog,feel-good,moving|A disgraced captain coaches India's women's hockey team.
@@ -141,14 +141,14 @@ F1|2025|M|Apple TV|7.7|82|-|English|sport,action,drama,underdog|A veteran driver
 Tetris|2023|M|Apple TV|7.4|82|-|English|thriller,history,true story,witty|The cold-war scramble for the rights to a falling-block game.
 Sound of Metal|2019|M|Prime Video|7.7|97|-|English|drama,music,moving|A drummer loses his hearing and has to find a new kind of quiet.
 Air|2023|M|Prime Video|7.4|93|-|English|drama,sport,workplace,true story,feel-good,witty|Nike bets everything on a rookie named Jordan.
-Coco|2017|M|Disney+|8.4|97|-|English|animation,family,music,moving,family ties,warm|A boy crosses into the Land of the Dead to find his family's secret.
-Soul|2020|M|Disney+|8.0|95|-|English|animation,music,moving,family,mind-bending|A jazz pianist nearly dies and has to learn what he was living for.
-Inside Out|2015|M|Disney+|8.1|98|-|English|animation,family,comedy,moving,coming of age|The feelings inside an 11-year-old's head fall out.
-Ratatouille|2007|M|Disney+|8.1|96|-|English|animation,family,food,comedy,underdog,warm|A rat with a refined palate cooks his way through Paris.
-The Banshees of Inisherin|2022|M|Disney+|7.7|96|-|English|drama,comedy,dark,friendship,small town|One day, a man simply stops being his best friend's friend.
-Dune|2021|M|OSN+|8.0|83|-|English|scifi,epic,power,politics,war|A duke's son inherits a desert planet everyone will kill for.
-The Dark Knight|2008|M|OSN+|9.1|94|-|English|action,crime,superhero,dark,thriller|Batman meets someone who only wants to watch things burn.
-Inception|2010|M|OSN+|8.8|87|-|English|scifi,action,heist,mind-bending,thriller|A thief is hired to plant an idea inside a dream.
+Coco|2017|M|JioHotstar|8.4|97|-|English|animation,family,music,moving,family ties,warm|A boy crosses into the Land of the Dead to find his family's secret.
+Soul|2020|M|JioHotstar|8.0|95|-|English|animation,music,moving,family,mind-bending|A jazz pianist nearly dies and has to learn what he was living for.
+Inside Out|2015|M|JioHotstar|8.1|98|-|English|animation,family,comedy,moving,coming of age|The feelings inside an 11-year-old's head fall out.
+Ratatouille|2007|M|JioHotstar|8.1|96|-|English|animation,family,food,comedy,underdog,warm|A rat with a refined palate cooks his way through Paris.
+The Banshees of Inisherin|2022|M|JioHotstar|7.7|96|-|English|drama,comedy,dark,friendship,small town|One day, a man simply stops being his best friend's friend.
+Dune|2021|M||8.0|83|-|English|scifi,epic,power,politics,war|A duke's son inherits a desert planet everyone will kill for.
+The Dark Knight|2008|M||9.1|94|-|English|action,crime,superhero,dark,thriller|Batman meets someone who only wants to watch things burn.
+Inception|2010|M||8.8|87|-|English|scifi,action,heist,mind-bending,thriller|A thief is hired to plant an idea inside a dream.
 Interstellar|2014|M||8.7|73|-|English|scifi,space,epic,moving,family ties,mind-bending|A father leaves through a wormhole to find us a new home.
 Parasite|2019|M||8.5|99|-|Korean|thriller,drama,satirical,dark,twisty,family ties|A poor family slides into a rich one's house, one job at a time.
 3 Idiots|2009|M||8.4|100|-|Hindi|comedy,drama,friendship,school,feel-good,coming of age|Two friends go looking for the one who taught them to think.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Tickets</title>
-<meta name="claude:search" content="Two Tickets is a movie and series recommender for a couple, with a blue tab for Abhi, a pink tab for Atrayee and a purple Watch Together tab with picks for both. Each person rates what they have watched out of 5, and the picks re-sort around those ratings. Every pick shows where to stream it in the UAE, its IMDb rating and its Rotten Tomatoes score. Small cinema-ticket cards with genre and platform dropdowns. Also: watchlist, what to watch, film tracker.">
+<meta name="claude:search" content="Two Tickets is a movie and series recommender for a couple, with a blue tab for Abhi, a pink tab for Atrayee and a purple Watch Together tab with picks for both. Each person rates what they have watched out of 5, and the picks re-sort around those ratings. Every pick shows where it streams, its IMDb rating and its Rotten Tomatoes score. Small cinema-ticket cards with genre and platform dropdowns. Also: watchlist, what to watch, film tracker.">
 <style>
 :root{color-scheme:light dark}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 /* Blue for Abhi, pink for Atrayee, and the purple they make together. */
@@ -48,7 +48,7 @@ b{font-weight:600}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-weight:400;font-size:20px;color:var(--dim)}details[open]>summary::after{content:"–"}details[open]{padding-bottom:12px}
 li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--line)}li b{display:block}.end{display:flex;align-items:center;flex:none}
 #add{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:10px 0}#q{flex:1 1 200px}
-footer{margin-top:20px;font-size:13px}
+#keys [data-key]{padding:12px 0;border-top:1px solid var(--line)}#keys .acts{margin-top:8px;gap:8px 12px}#keys input{flex:1 1 180px}#sync-d p{margin-bottom:8px}#live{font-size:13px;margin-top:8px}footer{margin-top:20px;font-size:13px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:20px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 32px)}dialog::backdrop{background:#0008}
 dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-between;margin:10px 0}dialog .stars button{width:52px;height:52px}dialog .stars svg{width:32px;height:32px}dialog label{display:block;margin:12px 0}dialog select{width:100%;display:block;margin-top:4px}
 #info-body .ticket{margin:-20px -20px 14px;border-radius:0}#info-body .full{display:grid;gap:10px}#seen-stars p{font-weight:600}
@@ -66,6 +66,7 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
 </div>
 <main id="panel" role="tabpanel" aria-labelledby="tab-abhi" tabindex="-1">
   <div class="note" id="update" hidden><span></span><button class="btn go" id="update-go">Update</button></div>
+  <div class="note" id="setup" hidden><span>This is a starter list of 152 titles. Add a free key to search every movie and series.</span><button class="btn go" id="setup-go">Set up</button></div>
   <p class="note" id="notice" role="status" hidden></p>
   <div class="note" id="ask" hidden></div>
   <details id="seen-d" hidden><summary></summary><p class="dim" id="taste" style="margin-bottom:8px"></p><ul id="history"></ul></details>
@@ -73,6 +74,7 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
     <p class="dim" id="hint" hidden></p>
     <div class="filters"><select id="kind" aria-label="Movies or series"><option value="">Type</option><option value="movie">Movies</option><option value="series">Series</option></select>
       <select id="genre" aria-label="Genre"></select><select id="lang" aria-label="Language"></select><select id="service" aria-label="Streaming platform"></select></div>
+    <p class="dim" id="live" role="status" hidden></p>
     <div id="picks"><p class="dim">Opening your list…</p></div>
     <nav id="pager" aria-label="Pages" hidden><button id="prev">Previous</button><span class="dim" id="page-no"></span><button id="next-page">Next</button></nav>
     <button id="find" hidden></button>
@@ -81,11 +83,19 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
   <details id="rate-d"><summary>Rate something you have seen</summary><p class="dim" id="rate-p"></p>
     <form id="add"><input id="q" list="known" autocomplete="off" maxlength="120" aria-label="Movie or series" placeholder="Any movie or series"><datalist id="known"></datalist><span class="stars" id="add-stars" role="group" aria-label="Your rating"></span></form>
     <ul id="rate"></ul><button class="link" id="shuffle">Show others</button></details>
-  <details id="sync-d" hidden><summary>Sync</summary><p id="sync-text" role="status"></p>
-    <div id="key-off"><p class="dim" style="margin:8px 0">This phone already loads both of your ratings from GitHub. To also save new ones from here, add a key once: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">create one on GitHub</a>, limit it to the movies-series repository and give it Contents: Read and write.</p>
-      <p class="acts"><input type="password" id="key" aria-label="GitHub key" placeholder="Paste the key" autocomplete="off" style="flex:1 1 200px"><button id="key-save">Save key</button></p></div>
-    <p class="acts" id="key-on" hidden><button class="link" id="key-drop">Remove key</button></p></details>
-  <footer class="dim"><p id="app-version" hidden><span id="version"></span> <button class="link" id="check-update">Check for updates</button></p><p>Some ratings are approximate; tap a title to see which. Streaming is for the UAE and can change.<span id="covers-by"> Covers: <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> and Wikipedia. Logos belong to IMDb and Rotten Tomatoes.</span></p></footer>
+  <details id="sync-d" hidden><summary>Setup and sync</summary><p id="sync-text" role="status"></p>
+    <p class="dim">Keys stay on this phone and are never uploaded.</p><div id="keys">
+    <div data-key="tmdb"><p><b>TMDB</b> <span class="dim">finds every movie and series, covers and where they stream.</span></p>
+      <p class="acts off-key"><input type="password" aria-label="TMDB key" placeholder="Paste the key" autocomplete="off"><button data-do="save">Save</button><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get a free key</a></p>
+      <p class="acts on-key" hidden><span>Added on this phone.</span><button class="link" data-do="remove">Remove</button></p></div>
+    <div data-key="omdb"><p><b>OMDb</b> <span class="dim">adds the IMDb and Rotten Tomatoes scores.</span></p>
+      <p class="acts off-key"><input type="password" aria-label="OMDb key" placeholder="Paste the key" autocomplete="off"><button data-do="save">Save</button><a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">Get a free key</a></p>
+      <p class="acts on-key" hidden><span>Added on this phone.</span><button class="link" data-do="remove">Remove</button></p></div>
+    <div data-key="github"><p><b>GitHub</b> <span class="dim">saves ratings from this phone for both of you. Limit it to movies-series, with Contents: Read and write.</span></p>
+      <p class="acts off-key"><input type="password" aria-label="GitHub key" placeholder="Paste the key" autocomplete="off"><button data-do="save">Save</button><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a key</a></p>
+      <p class="acts on-key" hidden><span>Added on this phone.</span><button class="link" data-do="remove">Remove</button></p></div>
+    </div></details>
+  <footer class="dim"><p id="app-version" hidden><span id="version"></span> <button class="link" id="check-update">Check for updates</button></p><p>Some ratings are approximate; tap a title to see which. Streaming is for India first, and can change.<span id="covers-by"> This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data by JustWatch. Scores by OMDb (CC BY-NC 4.0). Covers by TMDB, <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> and Wikipedia. Logos belong to IMDb and Rotten Tomatoes.</span></p></footer>
 </main>
 <dialog id="info" aria-label="About this title"><div id="info-body"></div></dialog>
 <dialog id="seen" aria-labelledby="seen-h"><h2 id="seen-h"></h2><p class="dim">Rate it out of 5 so the next picks fit you better.</p><div id="seen-stars"></div>
@@ -98,6 +108,7 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
 <script src="engine.js"></script>
 <script src="merge.js"></script>
 <script src="covers.js"></script>
+<script src="live.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -5,6 +5,11 @@
   const STAR = { 1: -1, 2: -0.55, 3: 0.12, 4: 0.65, 5: 1 };
   const SKIP = -0.35, SAVED = 0.25;
 
+  // Titles from the live search only carry genres, while the starter list also has moods and themes.
+  // They are compared on genres alone, so neither kind has a head start.
+  const GENRE = new Set(['action', 'animation', 'comedy', 'crime', 'drama', 'family', 'fantasy', 'history', 'horror', 'music', 'mystery', 'romance', 'scifi', 'sport', 'thriller', 'war', 'documentary', 'western', 'reality', 'politics', 'talk']);
+  const coarse = t => ({ ...t, tags: (t.tags || []).filter(x => GENRE.has(x)) });
+
   const feats = t => [...new Set(t.tags || [])].map(x => [x, 1])
     .concat(t.lang ? [['lang:' + t.lang, 0.6]] : [], [['type:' + t.type, 0.35]]);
 
@@ -26,7 +31,9 @@
   const pull = e => e.status === 'watched' ? (STAR[e.stars] ?? 0) : e.status === 'skip' ? SKIP : e.status === 'next' ? SAVED : 0;
 
   function quality(t) {
-    const a = t.imdb ? (t.imdb - 6) / 3.5 : null, b = t.rt ? (t.rt - 50) / 50 : null;
+    // A TMDB score from few people is pulled towards the middle.
+    const s = t.imdb || (t.score ? (t.score * t.votes + 6.3 * 150) / ((t.votes || 0) + 150) : null);
+    const a = s ? (s - 6) / 3.5 : null, b = t.rt ? (t.rt - 50) / 50 : null;
     const q = a != null && b != null ? 0.65 * a + 0.35 * b : a ?? b ?? 0.4;
     return Math.max(0, Math.min(1, q));
   }
@@ -54,11 +61,15 @@
 
   // How well a title fits one person, and which of their ratings says so.
   function scorer(titles, entries) {
+    const fine = scorerOn(titles, entries), wide = titles.some(t => t.live) ? scorerOn(titles.map(coarse), entries, coarse) : null;
+    return t => t.live ? wide(t) : fine(t);
+  }
+  function scorerOn(titles, entries, view = t => t) {
     const m = learn(titles, entries);
     // The fewer ratings there are, the more the reviews count.
     const trust = m.seeds.length / (m.seeds.length + 2);
     return t => {
-      const v = vec(t, m.w), fit = dot(v, m.taste);
+      const v = vec(view(t), m.w), fit = dot(v, m.taste);
       let near = 0, because = null, worst = 0;
       m.seeds.forEach(s => {
         const k = dot(v, s.v) * s.p;
@@ -75,7 +86,7 @@
     pool.sort((a, b) => b.score - a.score || a.t.title.localeCompare(b.t.title));
     while (out.length < limit && pool.length) {
       let best = 0, bestScore = -Infinity;
-      pool.slice(0, 30).forEach((c, i) => {
+      pool.slice(0, 24).forEach((c, i) => {
         const same = out.length ? Math.max(...out.slice(-12).map(o => dot(c.v, o.v))) : 0, s = c.score - 0.22 * same;
         if (s > bestScore) { bestScore = s; best = i; }
       });
@@ -99,7 +110,7 @@
     saved.forEach((n, id) => { if (n === lists.length) out.add(id); }); // both saved it: it is already on the list of what to watch
     const pool = titles.filter(t => !out.has(t.id)).filter(allowed(opts)).map(t => {
       const r = scores.map(f => f(t)), s = r.map(x => x.score);
-      return { t, v: r[0].v, score: 0.5 * s.reduce((a, b) => a + b) / s.length + 0.5 * Math.min(...s) + (saved.has(t.id) ? 0.1 : 0), becauses: r.map(x => x.because) };
+      return { t, v: r[0].v, score: (opts.boost?.(t) || 0) + 0.5 * s.reduce((a, b) => a + b) / s.length + 0.5 * Math.min(...s) + (saved.has(t.id) ? 0.1 : 0), becauses: r.map(x => x.because) };
     });
     return spread(pool, opts.limit || 13).map(({ t, score, becauses }) => ({ title: t, score, becauses }));
   }
