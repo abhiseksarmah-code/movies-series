@@ -423,6 +423,15 @@
    "mod": 1797792496525,
    "stars": 4
   },
+  "abhi__tmdb-s-333483": {
+   "person": "abhi",
+   "titleId": "tmdb-s-333483",
+   "title": "Hunkkaar: The Roar",
+   "status": "watched",
+   "at": 1797795830512,
+   "mod": 1797795830512,
+   "stars": 4
+  },
   "abhi__tmdb-s-37680": {
    "person": "abhi",
    "titleId": "tmdb-s-37680",
@@ -864,6 +873,24 @@
    "rtOk": false,
    "at": 1797792496484,
    "tmdb": 213895
+  },
+  "tmdb-s-333483": {
+   "title": "Hunkkaar: The Roar",
+   "year": 2026,
+   "type": "series",
+   "lang": "Hindi",
+   "about": "When a teenager accuses a revered cult leader of sexual assault, it sparks a national conflict. As the truth unravels, the line between faith and justice blurs.",
+   "tags": [
+    "crime",
+    "drama"
+   ],
+   "imdb": null,
+   "rt": null,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": false,
+   "at": 1797795830468,
+   "tmdb": 333483
   },
   "tmdb-s-37680": {
    "title": "Suits",
