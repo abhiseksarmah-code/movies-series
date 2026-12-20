@@ -30,7 +30,7 @@ No ratings or viewing history are stored in this repository.
 
 ### Android app
 
-Every push to `main` builds `TwoTickets.apk`. Open the latest run under **Actions**, then download **TwoTickets-apk**.
+Download `TwoTickets.apk` from the latest entry under **Releases**. Every push to `main` that changes the app builds it, tries it on an emulator and adds a release.
 The app works offline and asks for no permissions. Ratings stay on that phone; **Move ratings to another phone** combines two phones with a code.
 It has no access to Claude, so the two Claude buttons are hidden and a new title is added by picking its genres.
 `android/app/sideload.keystore` is public on purpose, so each build installs over the last. Install only APKs you built, and make a private key before publishing to a store.
