@@ -306,6 +306,15 @@
    "mod": 1797797002086,
    "stars": 4
   },
+  "abhi__tmdb-m-1233413": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1233413",
+   "title": "Sinners",
+   "status": "next",
+   "at": 1797797017930,
+   "mod": 1797797017930,
+   "askAt": 1797807817884
+  },
   "abhi__tmdb-m-1272837": {
    "person": "abhi",
    "titleId": "tmdb-m-1272837",
@@ -659,6 +668,25 @@
    "rtOk": true,
    "at": 1797797002041,
    "tmdb": 1083381
+  },
+  "tmdb-m-1233413": {
+   "title": "Sinners",
+   "year": 2025,
+   "type": "movie",
+   "lang": "English",
+   "about": "Trying to leave their troubled lives behind, twin brothers return to their hometown to start again, only to discover that an even greater evil is waiting to wel",
+   "tags": [
+    "horror",
+    "action",
+    "thriller"
+   ],
+   "imdb": 7.5,
+   "rt": 97,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1797797017884,
+   "tmdb": 1233413
   },
   "tmdb-m-1272837": {
    "title": "28 Years Later: The Bone Temple",
