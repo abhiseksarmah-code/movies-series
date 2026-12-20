@@ -10,7 +10,8 @@ tap() { # centre of the nth node whose text or description matches
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
 start() { adb shell am start -W -n com.abhisek.twotickets/.MainActivity; }
 watched() { screen | grep -oE 'Watched \([0-9]+\)' | head -1 | grep -oE '[0-9]+'; }
-adb install -r TwoTickets.apk
+adb uninstall com.abhisek.twotickets >/dev/null 2>&1 || true
+adb install TwoTickets.apk
 start
 waitfor 'Box Office'
 waitfor 'Watched (' ; sleep 8       # the packed ratings are in, and the ones on GitHub have arrived

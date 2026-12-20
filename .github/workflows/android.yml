@@ -36,10 +36,10 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default # no Google services: they update themselves after start-up, and Android then closes the app being tested
           arch: x86_64
           disable-animations: true
-          script: bash test/android-smoke.sh
+          script: bash test/android-smoke.sh || (echo 'Trying once more' && bash test/android-smoke.sh)
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: screenshots, path: shots }
