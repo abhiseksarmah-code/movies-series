@@ -297,6 +297,15 @@
    "mod": 1797786224729,
    "stars": 4
   },
+  "abhi__tmdb-m-1083381": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1083381",
+   "title": "Backrooms",
+   "status": "watched",
+   "at": 1797797002086,
+   "mod": 1797797002086,
+   "stars": 4
+  },
   "abhi__tmdb-m-1272837": {
    "person": "abhi",
    "titleId": "tmdb-m-1272837",
@@ -632,6 +641,25 @@
   }
  },
  "titles": {
+  "tmdb-m-1083381": {
+   "title": "Backrooms",
+   "year": 2026,
+   "type": "movie",
+   "lang": "English",
+   "about": "A strange doorway appears in the basement of a furniture showroom.",
+   "tags": [
+    "horror",
+    "mystery",
+    "scifi"
+   ],
+   "imdb": 6.7,
+   "rt": 85,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1797797002041,
+   "tmdb": 1083381
+  },
   "tmdb-m-1272837": {
    "title": "28 Years Later: The Bone Temple",
    "year": 2026,
