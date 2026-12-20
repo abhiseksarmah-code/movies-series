@@ -297,6 +297,15 @@
    "mod": 1797786224729,
    "stars": 4
   },
+  "abhi__tmdb-m-1272837": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1272837",
+   "title": "28 Years Later: The Bone Temple",
+   "status": "watched",
+   "at": 1797796986307,
+   "mod": 1797796986307,
+   "stars": 3
+  },
   "abhi__tmdb-m-1339713": {
    "person": "abhi",
    "titleId": "tmdb-m-1339713",
@@ -614,6 +623,25 @@
   }
  },
  "titles": {
+  "tmdb-m-1272837": {
+   "title": "28 Years Later: The Bone Temple",
+   "year": 2026,
+   "type": "movie",
+   "lang": "English",
+   "about": "Dr. Kelson finds himself in a shocking new relationship - with consequences that could change the world as they know it - and Spike's encounter with Jimmy Cryst",
+   "tags": [
+    "horror",
+    "thriller",
+    "scifi"
+   ],
+   "imdb": 7.2,
+   "rt": 91,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1797796986260,
+   "tmdb": 1272837
+  },
   "tmdb-m-1339713": {
    "title": "Obsession",
    "year": 2026,
