@@ -2,7 +2,7 @@ name: Android app
 on:
   push:
     branches: [main]
-    paths: ['android/**', '*.html', '*.js', 'fonts/**', 'test/**', '.github/workflows/android.yml']
+    paths: ['android/**', '*.html', '*.js', 'test/**', '.github/workflows/android.yml'] # not ratings.json: saving a rating is no new version
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: gradle -p android :app:assembleRelease --no-daemon --stacktrace
+        env:
+          VERSION: ${{ github.run_number }}
       - run: mkdir out && cp android/app/build/outputs/apk/release/app-release.apk out/TwoTickets.apk
       - run: $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs out/TwoTickets.apk
       - uses: actions/upload-artifact@v4
@@ -52,6 +54,6 @@ jobs:
         with: { name: TwoTickets-apk }
       - run: |
           gh release create "v1.${{ github.run_number }}" TwoTickets.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Two Tickets 1.${{ github.run_number }}" --latest \
-            --notes "Download TwoTickets.apk on your Android phone (Android 8 or newer) and open it to install. It installs over an earlier version and keeps your ratings."
+            --notes "Download TwoTickets.apk on your Android phone (Android 8.1 or newer) and open it to install. It installs over an earlier version and keeps your ratings. It then offers new versions by itself."
         env:
           GH_TOKEN: ${{ github.token }}

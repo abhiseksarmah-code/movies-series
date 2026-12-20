@@ -1,51 +1,57 @@
-// Two Tickets: the page itself. titles.js holds the starter list, engine.js does the learning.
+// Two Tickets: the page itself. titles.js is the starter list, engine.js does the learning,
+// merge.js combines copies of the ratings, covers.js finds the pictures.
 (() => {
   const { TITLES, makeId } = TT_DATA, { recommend, matches, tasteSummary, toAsk, ASK_AFTER } = TT_ENGINE;
-  const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' };
+  const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover } = TT_COVERS;
+  const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'OSN+', 'Disney+', 'Apple TV', 'STARZPLAY', 'SonyLIV'];
   const GENRES = { Action: ['action'], Animation: ['animation'], Comedy: ['comedy'], Crime: ['crime'], Drama: ['drama'], Family: ['family'], Fantasy: ['fantasy'], History: ['history'], Horror: ['horror'], Music: ['music', 'musical'], Mystery: ['mystery'], Romance: ['romance'], 'Sci-fi': ['scifi'], Sport: ['sport'], Thriller: ['thriller'], War: ['war'] };
-  const IN_APP = location.hostname === 'appassets.androidplatform.net'; // the Android app serves the page from here
+  const REPO = 'abhiseksarmah-code/movies-series', FILE = 'ratings.json';
   const TAGS = [...new Set(TITLES.flatMap(t => t.tags))];
+  const IN_APP = location.hostname === 'appassets.androidplatform.net'; // the Android app serves the page from here
+  const phone = window.TwoTicketsApp;                                   // what the Android app offers the page
+  const PICTURES = !window.claude;                                      // Claude's page blocks pictures from other sites
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.3l-5.8 3.3 1.3-6.5L2.7 9.6l6.5-.8z"/></svg>';
+  const keep = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-  const ui = { person: 'abhi', kind: '', genres: [], services: [], shown: 13, shuffle: 0, all: false, busy: {} };
+  const ui = { person: 'abhi', kind: '', genre: '', service: '', page: 0, shuffle: 0, busy: {} };
   const data = { entries: new Map(), titles: new Map(), checks: new Map() };
   let ready = false, store = null, sample = null, canSearch = false;
-  try { const p = localStorage.getItem('tt-person'); if (PEOPLE[p]) ui.person = p; loadFilters(); } catch {}
-  // Filters belong to a person on this device, so one of you filtering never changes the other's screen.
+  try { const p = localStorage.getItem('tt-person'); if (PEOPLE[p]) ui.person = p; } catch {}
+  // Filters belong to a person on this device.
   function loadFilters() {
-    let f = {}; try { f = JSON.parse(localStorage.getItem('tt-filters-' + ui.person)) || {}; } catch {}
-    ui.genres = (f.genres || []).filter(g => GENRES[g]); ui.services = (f.services || []).filter(x => typeof x === 'string'); ui.shown = 13;
+    const f = keep.get('tt-filters-' + ui.person) || {};
+    ui.genre = f.genre ?? f.genres?.[0] ?? ''; ui.service = f.service ?? f.services?.[0] ?? ''; ui.kind = f.kind || ''; ui.page = 0;
+    if (!GENRES[ui.genre]) ui.genre = '';
   }
-  function saveFilters() { ui.shown = 13; try { localStorage.setItem('tt-filters-' + ui.person, JSON.stringify({ genres: ui.genres, services: ui.services })); } catch {} }
+  loadFilters();
 
-  /* ---------- saving: shared database inside Claude, this browser otherwise ---------- */
+  /* ---------- saving: shared database inside Claude, this device otherwise ---------- */
+  const snapshot = () => { const o = {}; for (const c in data) o[c] = Object.fromEntries(data[c]); return o; };
   function localStore() {
-    const KEY = 'two-tickets';
-    // The Android app writes to the phone at once. Its localStorage waits a few seconds, and closing the app in that time would lose a rating.
-    const phone = window.TwoTicketsApp, read = () => phone ? phone.load() : localStorage.getItem(KEY);
-    const write = text => { if (!phone) localStorage.setItem(KEY, text); else if (!phone.save(text)) throw new Error('not saved'); };
-    let all = {};
-    try { all = JSON.parse(read()) || {}; } catch {}
-    for (const c in data) Object.entries(all[c] || {}).forEach(([k, v]) => data[c].set(k, v));
-    const save = () => { const o = {}; for (const c in data) o[c] = Object.fromEntries(data[c]); write(JSON.stringify(o)); };
+    // The Android app writes to the phone at once. localStorage waits a few seconds, and closing the app in that time would lose a rating.
+    const KEY = 'two-tickets', read = () => phone ? phone.load() : localStorage.getItem(KEY);
+    const write = s => { if (!phone) localStorage.setItem(KEY, s); else if (!phone.save(s)) throw new Error('not saved'); };
+    const fill = d => { const t = tidy(d); for (const c in data) data[c] = new Map(Object.entries(t[c])); };
+    let old = {}; try { old = JSON.parse(read()) || {}; } catch {}
+    fill(old);
     return {
-      async put(c, id, v) { data[c].set(id, v); save(); render(); },
-      async del(c, id) { data[c].delete(id); save(); render(); }
+      async put(c, id, v) { data[c].set(id, v); write(JSON.stringify(snapshot())); render(); syncSoon(); },
+      all(d) { fill(d); write(JSON.stringify(snapshot())); render(); }
     };
   }
   function sharedStore(db) {
     const heard = new Set();
-    const timer = setTimeout(() => notice('Your list is taking a while to load. It will appear as soon as the connection is back.'), 10000);
+    const timer = setTimeout(() => notice('Your list is taking a while to load. It will appear when the connection is back.'), 10000);
     for (const c in data) db.collection(c).onSnapshot(snap => {
       data[c] = new Map(snap.docs.map(d => [d.id, d.data()]));
       if (!snap.metadata.fromCache) heard.add(c);
       if (heard.size === Object.keys(data).length) { clearTimeout(timer); if (!ready) { ready = true; notice(''); } }
       if (ready) render();
     }, () => { clearTimeout(timer); notice('Your list could not be loaded. Close the page and open it again.'); });
-    return { put: (c, id, v) => db.doc(c + '/' + id).set(v), del: (c, id) => db.doc(c + '/' + id).delete() };
+    return { put: (c, id, v) => db.doc(c + '/' + id).set(v) };
   }
   async function save(fn) {
     try { await fn(); return true; } catch (e) {
@@ -59,8 +65,11 @@
     if (db) store = sharedStore(db);
     else {
       store = localStore(); ready = true;
-      if (!IN_APP) notice(window.claude?.use ? 'Sign in to Claude to share this list. For now, ratings are kept in this browser only.' : 'Ratings are kept in this browser only. Open the Claude version to share them between two phones.');
+      if (!IN_APP) notice('Ratings are kept in this browser only.');
       render();
+      // The ratings packed in the app, so a new install has them even without a connection.
+      if (IN_APP) await fetch(FILE).then(r => r.json()).then(d => { const all = merge(snapshot(), d); if (changes(all, snapshot()).length) store.all(all); }).catch(() => {});
+      sync();
     }
   }
   async function startClaude() {
@@ -70,6 +79,51 @@
     if (ready) render();
   }
 
+  /* ---------- GitHub: every phone reads ratings.json, and a phone with a key also writes it ---------- */
+  const API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
+  const state = { busy: false, again: false, text: '', timer: 0 };
+  const key = () => phone?.getKey?.() || '';
+  async function readGitHub(token) {
+    if (!token) {
+      const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/${FILE}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) throw { status: r.status };
+      return { data: await r.json() };
+    }
+    const r = await fetch(`${API}?ref=main&t=${Date.now()}`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw { status: r.status };
+    const j = await r.json();
+    return { sha: j.sha, data: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, '')), c => c.charCodeAt(0)))) };
+  }
+  async function writeGitHub(token, sha, body) {
+    const r = await fetch(API, {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+      body: JSON.stringify({ message: 'Save ratings from a phone', branch: 'main', sha, content: btoa(String.fromCharCode(...new TextEncoder().encode(body))) })
+    });
+    if (!r.ok) throw { status: r.status };
+  }
+  async function sync() {
+    if (!IN_APP || !ready) return;
+    if (state.busy) { state.again = true; return; }
+    state.busy = true; clearTimeout(state.timer);
+    const token = key();
+    try {
+      for (let turn = 0; ; turn++) {
+        const there = await readGitHub(token), all = merge(snapshot(), there.data);
+        if (changes(all, snapshot()).length) store.all(all);
+        const waiting = changes(all, there.data);
+        if (!waiting.length) { state.text = 'Up to date with GitHub.'; break; }
+        if (!token) { const n = waiting.filter(w => w[0] === 'entries').length; state.text = `${n} ${n === 1 ? 'change' : 'changes'} on this phone ${n === 1 ? 'is' : 'are'} not on GitHub yet. Add a key to save them.`; break; }
+        try { await writeGitHub(token, there.sha, text(all)); state.text = 'Saved to GitHub.'; break; } catch (e) { if (![409, 422].includes(e?.status) || turn > 2) throw e; } // the other phone got there first: read again
+      }
+    } catch (e) {
+      state.text = e?.status === 401 ? 'GitHub did not accept the key. Make a new one.' : [403, 404].includes(e?.status) && token ? 'This key cannot write to the repository. It needs Contents: Read and write.'
+        : e?.status ? 'GitHub did not answer. Trying again next time you open the app.' : 'No connection. Ratings are safe on this phone and sync later.';
+    }
+    state.busy = false; renderSync();
+    if (state.again) { state.again = false; syncSoon(); }
+  }
+  function syncSoon() { if (IN_APP) { clearTimeout(state.timer); state.timer = setTimeout(sync, 2500); } }
+
   /* ---------- reading ---------- */
   function catalogue() {
     const all = new Map(TITLES.map(t => [t.id, t]));
@@ -77,182 +131,204 @@
     data.checks.forEach((c, id) => { const t = all.get(id); if (t) all.set(id, { ...t, imdb: c.imdb ?? t.imdb, rt: c.rt ?? t.rt, where: c.where?.length ? c.where : t.where, imdbOk: c.imdb != null || t.imdbOk, rtOk: c.rt != null || t.rtOk, checkedAt: c.at }); });
     return [...all.values()];
   }
-  const entriesOf = p => [...data.entries.values()].filter(e => e.person === p);
+  const entriesOf = p => [...data.entries.values()].filter(e => e.person === p && e.status !== 'gone');
   const keyOf = (p, id) => p + '__' + id;
-  const filters = () => ({ genres: ui.genres.flatMap(g => GENRES[g]), services: ui.services });
   const other = () => ui.person === 'abhi' ? 'atrayee' : 'abhi';
-  const me = () => PEOPLE[ui.person];
+  const titleOf = id => catalogue().find(t => t.id === id);
+  const filters = () => ({ genres: GENRES[ui.genre] || [], services: ui.service ? [ui.service] : [] });
 
-  function picksFor(p, list, kind) {
-    const es = entriesOf(p), opts = { ...filters(), boost: t => t.foundFor === p ? 0.12 : 0 }, n = ui.shown;
-    if (kind) return recommend(list, es, { ...opts, type: kind, limit: n });
-    // "Everything" always mixes the two, whatever the history leans towards.
-    return [...recommend(list, es, { ...opts, type: 'series', limit: Math.ceil(n / 2) }), ...recommend(list, es, { ...opts, type: 'movie', limit: Math.floor(n / 2) })].sort((a, b) => b.score - a.score);
+  // The whole ranked list. With movies and series together, each page gets a share of both.
+  function ranked(p, list) {
+    const es = entriesOf(p), opts = { ...filters(), limit: 999, boost: t => t.foundFor === p ? 0.12 : 0 };
+    if (ui.kind) return recommend(list, es, { ...opts, type: ui.kind });
+    const s = recommend(list, es, { ...opts, type: 'series' }), m = recommend(list, es, { ...opts, type: 'movie' }), out = [];
+    while (s.length || m.length) {
+      const a = s.splice(0, Math.max(8, PAGE - m.length)), b = m.splice(0, PAGE - a.length);
+      out.push(...[...a, ...b].sort((x, y) => y.score - x.score));
+    }
+    return out;
   }
+
+  /* ---------- covers ---------- */
+  const found = keep.get('tt-covers') || {}, broken = new Set(), queue = new Set();
+  let looking = false;
+  const coverOf = t => broken.has(t.id) ? null : COVERS[t.id] || (found[t.id]?.url ?? null);
+  function cover(t) {
+    if (!PICTURES) return '';
+    const u = coverOf(t);
+    if (!u && !broken.has(t.id) && !(found[t.id]?.at > Date.now() - 7 * 864e5)) { queue.add(t.id); lookNext(); }
+    return `<span class="cover" data-cover="${esc(t.id)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(t.title)}</span>`}</span>`;
+  }
+  async function lookNext() {
+    if (looking || !queue.size) return;
+    looking = true;
+    const id = [...queue][0], t = titleOf(id); queue.delete(id);
+    if (t) {
+      const url = await findCover(t, async u => { const r = await fetch(u); if (!r.ok) throw r.status; return r.json(); });
+      if (url || navigator.onLine) { found[id] = { url, at: Date.now() }; keep.set('tt-covers', found); }
+      if (url) document.querySelectorAll(`[data-cover="${id}"]`).forEach(el => { el.outerHTML = cover(t); });
+    }
+    looking = false; lookNext();
+  }
+  document.addEventListener('error', e => { // a picture that does not load leaves the title in its place
+    const el = e.target.closest?.('[data-cover]'); if (!el) return;
+    broken.add(el.dataset.cover); const t = titleOf(el.dataset.cover); if (t) el.outerHTML = cover(t);
+  }, true);
 
   /* ---------- drawing ---------- */
-  const stars = (id, title, on = 0, small = '') => `<span class="stars ${small}" role="group" aria-label="Your rating for ${esc(title)}">${[1, 2, 3, 4, 5].map(n =>
+  const stars = (id, title, on = 0) => `<span class="stars" role="group" aria-label="Your rating for ${esc(title)}">${[1, 2, 3, 4, 5].map(n =>
     `<button type="button" data-act="rate" data-id="${esc(id)}" data-n="${n}" class="${n <= on ? 'on' : ''}" aria-label="${n} out of 5" ${n === on ? 'aria-pressed="true"' : ''}>${STAR}</button>`).join('')}</span>`;
-  const tagName = x => x === 'scifi' ? 'sci-fi' : x === 'spy' ? 'spies' : x;
-  const kindName = t => t.type === 'movie' ? 'Movie' : 'Series';
-  const meta = t => [t.year, kindName(t), t.lang].filter(Boolean).join(', ');
+  const meta = t => [t.year, t.type === 'movie' ? 'Movie' : 'Series', t.lang].filter(Boolean).join(' · ');
   const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  const find = (site, t) => site + encodeURIComponent(t.title);
-
-  function score(t, v, ok, unit, label, url) {
-    return `<a href="${esc(url)}" target="_blank" rel="noopener">${v != null && !ok ? '<small>about</small>' : ''}<b class="${v == null ? 'none' : ''}">${v == null ? 'Not listed' : (unit ? Math.round(v) + unit : Number(v).toFixed(1))}</b><span>${label}</span></a>`;
-  }
-  function ticket(r, lead, alsoFits) {
-    const t = r.title, b = r.because, busy = ui.busy[t.id];
-    const why = t.foundFor === ui.person && t.why ? esc(t.why)
-      : b ? `Because you gave ${esc(b.title)} ${b.stars} out of 5${b.shared.length ? ': ' + esc(b.shared.map(tagName).join(', ')) : ''}` : '';
-    return `<article class="ticket ${lead ? 'lead' : ''}"><div class="main">
-      <p class="meta">${esc(meta(t))}</p><h3>${esc(t.title)}</h3><p class="about">${esc(t.about)}</p>
-      <p class="where">${t.where?.length ? esc(t.where.join(', ')) : 'Moves between services'} <span>in the UAE, <a href="${esc(find('https://www.justwatch.com/ae/search?q=', t))}" target="_blank" rel="noopener" style="color:inherit">see all options</a></span></p>
-      ${why ? `<p class="why">${why}</p>` : ''}${alsoFits ? `<p class="why">Also a good fit for ${PEOPLE[other()]}</p>` : ''}
-      <div class="row"><button class="btn go" data-act="next" data-id="${esc(t.id)}">Watch next</button><button class="btn" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="plain" data-act="skip" data-id="${esc(t.id)}">Not for me</button></div>
-      </div><div class="stub">${score(t, t.imdb, t.imdbOk, '', 'IMDb', find('https://www.imdb.com/find/?q=', t))}${score(t, t.rt, t.rtOk, '%', 'Rotten Tomatoes', find('https://www.rottentomatoes.com/search?search=', t))}
-      ${sample && canSearch ? `<button class="plain" data-act="check" data-id="${esc(t.id)}" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Check ratings'}</button>` : ''}${t.checkedAt ? `<small>Checked ${esc(day(t.checkedAt))}</small>` : ''}</div></article>`;
-  }
-  // Well-known titles of different kinds, so the first few taps say a lot.
+  const ratings = t => [t.imdb != null && `IMDb <b>${t.imdbOk ? '' : '~'}${Number(t.imdb).toFixed(1)}</b>`, t.rt != null && `Rotten Tomatoes <b>${t.rtOk ? '' : '~'}${Math.round(t.rt)}%</b>`].filter(Boolean).map(x => `<span class="score">${x}</span>`).join(' ');
+  const where = t => t.where?.length ? esc(t.where.join(', ')) : 'Streaming varies';
+  const card = t => `<article class="card">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" aria-hidden="true" tabindex="-1">${cover(t)}</button>` : ''}
+    <div><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3><p class="dim">${esc(meta(t))}</p><p>${ratings(t)}</p><p>${where(t)}</p>
+    <p class="acts"><button class="btn" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="btn" data-act="next" data-id="${esc(t.id)}">Watch next</button></p></div></article>`;
+  const row = (t, end) => `<li><span><b>${esc(t.title)}</b><small>${esc(meta(t))}</small></span>${end}</li>`;
+  const tagName = x => x === 'scifi' ? 'sci-fi' : x === 'spy' ? 'spies' : x;
+  // Well-known titles of different kinds, so the first few ratings say a lot.
   const STARTERS = ['Breaking Bad', '3 Idiots', 'Stranger Things', 'Panchayat', 'Inception', 'Crash Landing on You', 'Game of Thrones', 'Zindagi Na Milegi Dobara', 'Ted Lasso', 'Sacred Games', 'Bridgerton', 'Interstellar', 'Mirzapur', 'Squid Game', 'Queen', 'The Dark Knight', 'Coco', 'The Family Man', 'Dark', 'Dangal', 'Parasite', 'Peaky Blinders', 'Kuch Kuch Hota Hai', 'Black Mirror', 'Andhadhun', 'Succession', 'Fleabag', 'Scam 1992', 'Chernobyl', 'Heartstopper', 'Glass Onion', 'Made in Heaven', 'Delhi Crime', 'Severance', 'Sex Education', 'The Bear'];
+  const options = (el, first, list, value) => {
+    const html = `<option value="">${first}</option>` + list.map(x => `<option ${x === value ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    if (el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; }
+    el.value = value;
+  };
 
+  let picks = [], wasCold = null;
   function render() {
     if (!ready) return;
     const hadFocus = $('panel').contains(document.activeElement), p = ui.person, list = catalogue(), byId = new Map(list.map(t => [t.id, t]));
-    const es = entriesOf(p), rated = es.filter(e => e.status === 'watched' && e.stars), now = Date.now();
-    document.body.dataset.person = p;
+    const es = entriesOf(p), rated = es.filter(e => e.status === 'watched' && e.stars), has = new Set(es.map(e => e.titleId));
     document.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.person === p; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     $('panel').setAttribute('aria-labelledby', 'tab-' + p);
 
-    const ask = toAsk(es, now).filter(e => byId.has(e.titleId)).slice(0, 2);
-    $('ask').hidden = !ask.length;
-    $('ask').innerHTML = ask.map(e => { const t = byId.get(e.titleId); return `<div class="ask"><div><h2>${e.status === 'next' ? `Did you watch ${esc(t.title)}?` : `How was ${esc(t.title)}?`}</h2><p>Rate it out of 5${e.status === 'next' ? ' to mark it as watched' : ''}. The picks below will adjust.</p></div><div class="row">${stars(t.id, t.title)}${e.status === 'next' ? `<button class="btn" data-act="later" data-id="${esc(t.id)}">Not yet</button>` : ''}<button class="plain" data-act="drop" data-id="${esc(t.id)}">Remove</button></div></div>`; }).join('');
+    const ask = toAsk(es, Date.now()).filter(e => byId.has(e.titleId))[0];
+    $('ask').hidden = !ask;
+    if (ask) {
+      const t = byId.get(ask.titleId);
+      $('ask').innerHTML = `<p><b>${ask.status === 'next' ? 'Did you watch' : 'How was'} ${esc(t.title)}?</b></p>${stars(t.id, t.title)}<p class="acts">${ask.status === 'next' ? `<button class="link" data-act="later" data-id="${esc(t.id)}">Not yet</button>` : ''}<button class="link" data-act="drop" data-id="${esc(t.id)}">Remove</button></p>`;
+    }
 
-    const picks = picksFor(p, list, ui.kind), oth = entriesOf(other()).filter(e => e.stars).length >= 3
-      ? new Set(recommend(list, entriesOf(other()), { limit: 30 }).map(r => r.title.id)) : new Set();
-    $('picks-h').textContent = `Picks for ${me()}`;
-    $('picks-p').textContent = rated.length >= 3 ? `Built from ${rated.length} ratings. Each new one re-sorts this list.`
-      : `These are well-reviewed starting points. Rate ${rated.length ? 3 - rated.length + ' more' : 'three'} that you have seen and they become yours.`;
-    $('picks').innerHTML = picks.length ? picks.map((r, i) => ticket(r, i === 0, oth.has(r.title.id))).join('')
-      : '<p class="wait">Nothing unseen matches those filters. Clear one to see more.</p>';
-    document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === ui.kind));
-    // Counts on each chip are unseen titles, given whatever is chosen in the other row.
-    const unseen = list.filter(t => !data.entries.has(keyOf(p, t.id)) && (!ui.kind || t.type === ui.kind)), f = filters();
-    const count = x => unseen.filter(t => matches(t, x)).length;
-    const chip = (act, name, on, n) => `<button data-act="${act}" data-id="${esc(name)}" aria-pressed="${on}" ${!n && !on ? 'disabled' : ''}>${esc(name)}<span>${n}</span></button>`;
-    const focus = document.activeElement?.closest?.('#genres,#services') && [document.activeElement.parentNode.id, document.activeElement.dataset.id];
-    $('genres').innerHTML = Object.keys(GENRES).map(g => chip('genre', g, ui.genres.includes(g), count({ genres: GENRES[g], services: f.services }))).join('');
-    const found = [...new Set([...SERVICES, ...ui.services, ...list.flatMap(t => t.where || [])])];
-    $('services').innerHTML = found.map(x => chip('service', x, ui.services.includes(x), count({ genres: f.genres, services: [x] }))).join('');
-    if (focus) [...$(focus[0]).children].find(b => b.dataset.id === focus[1])?.focus({ preventScroll: true });
-    const total = count(f), on = ui.genres.length + ui.services.length;
-    $('match').firstChild.textContent = on ? `${total} unseen ${total === 1 ? 'title matches' : 'titles match'}` : `${total} unseen titles`;
-    $('clear').hidden = !on; $('more-picks').hidden = picks.length >= total;
-
-    $('find').hidden = !sample;
-    $('find-p').textContent = rated.length ? `Claude reads ${me()}’s ratings${canSearch ? ', searches the web' : ''} and adds six that are not on this list. It uses your Claude allowance and takes a minute or two.`
-      : 'Rate at least one title first, so Claude has something to go on.';
-    $('find-btn').disabled = !rated.length || !!ui.busy.find;
-    $('find-btn').textContent = ui.busy.find ? 'Looking…' : 'Find six new picks';
+    picks = ranked(p, list);
+    const pages = Math.max(1, Math.ceil(picks.length / PAGE)); ui.page = Math.min(ui.page, pages - 1);
+    $('picks').innerHTML = picks.slice(ui.page * PAGE, (ui.page + 1) * PAGE).map(r => card(r.title)).join('') || '<p class="dim">Nothing matches. Try another genre or platform.</p>';
+    $('kind').value = ui.kind;
+    options($('genre'), 'Genre', Object.keys(GENRES), ui.genre);
+    options($('service'), 'Platform', [...new Set([...SERVICES, ...list.flatMap(t => t.where || [])])], ui.service);
+    $('pager').hidden = pages < 2;
+    $('prev').disabled = !ui.page; $('next-page').disabled = ui.page >= pages - 1;
+    $('page-no').textContent = `${ui.page + 1} of ${pages}`;
+    $('find').hidden = !sample; $('find').disabled = !rated.length || !!ui.busy.find;
+    $('find').textContent = ui.busy.find ? 'Looking…' : 'Find new picks with Claude';
 
     const next = es.filter(e => e.status === 'next' && byId.has(e.titleId)).sort((a, b) => a.at - b.at);
-    $('next-s').hidden = !next.length;
-    $('next').innerHTML = next.map(e => { const t = byId.get(e.titleId); return `<li><div><b>${esc(t.title)}</b><br>${esc(meta(t))}${t.where?.length ? ', ' + esc(t.where.join(', ')) : ''}</div><div class="end">${stars(t.id, t.title, 0, 'small')}<button class="plain" data-act="drop" data-id="${esc(t.id)}">Remove</button></div></li>`; }).join('');
+    $('next-d').hidden = !next.length; $('next-d').firstElementChild.textContent = `Watching next (${next.length})`;
+    $('next').innerHTML = next.map(e => { const t = byId.get(e.titleId); return row(t, `<span class="end">${stars(t.id, t.title)}<button class="x" data-act="drop" data-id="${esc(t.id)}" aria-label="Remove ${esc(t.title)}">×</button></span>`); }).join('');
 
-    // Until there is something to learn from, rating comes first on the page.
-    const cold = rated.length < 3, rs = $('rate-s');
-    if (cold !== (rs.nextElementSibling === $('picks-s'))) cold ? $('picks-s').before(rs) : $('next-s').after(rs);
-    $('rate-p').textContent = 'Tap the stars for anything you know, or type any other title. Low ratings teach it as much as high ones.';
-    const has = new Set(es.map(e => e.titleId));
+    // Until there is something to learn from, rating comes first and stands open.
+    const cold = rated.length < 3, d = $('rate-d');
+    if (cold !== wasCold) { wasCold = cold; d.open = cold; cold ? $('picks-s').before(d) : $('seen-d').before(d); }
+    $('rate-p').textContent = cold ? `Rate ${rated.length ? 3 - rated.length + ' more' : 'three'} to get picks made for you.` : 'The more you rate, the better the picks.';
     const start = [...STARTERS.map(n => list.find(t => t.title === n)), ...list].filter((t, i, a) => t && !has.has(t.id) && a.indexOf(t) === i);
-    const from = start.length ? (ui.shuffle * 6) % start.length : 0;
-    $('rate').innerHTML = start.slice(from, from + 6).map(t => `<li><div><b>${esc(t.title)}</b><br>${esc(meta(t))}</div><div class="end">${stars(t.id, t.title, 0, 'small')}</div></li>`).join('');
-    const opts = list.map(t => `<option value="${esc(t.title)}">`).join('');
-    if ($('known').dataset.n !== String(list.length)) { $('known').innerHTML = opts; $('known').dataset.n = list.length; }
+    const from = start.length ? (ui.shuffle * 5) % start.length : 0;
+    $('rate').innerHTML = start.slice(from, from + 5).map(t => row(t, stars(t.id, t.title))).join('');
+    if ($('known').dataset.n !== String(list.length)) { $('known').innerHTML = list.map(t => `<option value="${esc(t.title)}">`).join(''); $('known').dataset.n = list.length; }
 
-    const seen = es.filter(e => e.status === 'watched').sort((a, b) => b.at - a.at), sum = tasteSummary(list, es);
-    $('learn-s').hidden = !seen.length;
-    $('taste').innerHTML = sum.likes.map(r => `<dt>${esc(tagName(r.name))}</dt><dd><i style="width:${r.pct}%"></i></dd>`).join('')
-      + sum.avoids.map(r => `<dt>less ${esc(tagName(r.name))}</dt><dd class="no"><i style="width:${r.pct}%"></i></dd>`).join('');
-    const row = e => { const t = byId.get(e.titleId) || { title: e.title || e.titleId }; return `<li><div><b>${esc(t.title)}</b><br>${esc(day(e.at))}</div><div class="end">${stars(e.titleId, t.title, e.stars || 0, 'small')}<button class="plain" data-act="drop" data-id="${esc(e.titleId)}">Remove</button></div></li>`; };
-    $('history').innerHTML = (ui.all ? seen : seen.slice(0, 6)).map(row).join('');
-    $('more').hidden = seen.length <= 6; $('more').textContent = ui.all ? 'Show fewer' : `Show all ${seen.length}`;
-    $('foot').textContent = `Ratings marked “about” are from memory and were not looked up; the rest came from published lists read in December 2026. Streaming homes are for the UAE and can change. ${sample && canSearch ? 'Check ratings looks up all three for a title.' : 'Tap a rating to see the live one.'}`;
-    if (hadFocus && document.activeElement === document.body) $('picks-h').focus({ preventScroll: true });
+    const seen = es.filter(e => e.status === 'watched').sort((a, b) => b.at - a.at), sum = tasteSummary(list, es, 4);
+    $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `Watched (${seen.length})`;
+    $('taste').textContent = sum.likes.length ? `Leans towards ${sum.likes.map(r => tagName(r.name)).join(', ')}${sum.avoids.length ? `. Away from ${sum.avoids.map(r => tagName(r.name)).join(', ')}` : ''}.` : '';
+    $('history').innerHTML = seen.map(e => row(byId.get(e.titleId) || { title: e.title || e.titleId }, `<span class="end">${stars(e.titleId, e.title, e.stars || 0)}<button class="x" data-act="drop" data-id="${esc(e.titleId)}" aria-label="Remove ${esc(e.title)}">×</button></span>`)).join('');
+    renderSync();
+    if (hadFocus && document.activeElement === document.body) $('panel').focus({ preventScroll: true });
+  }
+  function renderSync() {
+    $('sync-d').hidden = !IN_APP;
+    $('sync-text').textContent = state.text || 'Checking…';
+    $('key-on').hidden = !key(); $('key-off').hidden = !!key();
+  }
+  function info(id) {
+    const r = picks.find(x => x.title.id === id), t = r?.title || titleOf(id), b = r?.because, p = ui.person;
+    const links = [['IMDb', 'https://www.imdb.com/find/?q='], ['Rotten Tomatoes', 'https://www.rottentomatoes.com/search?search='], ['Where to watch', 'https://www.justwatch.com/ae/search?q=']];
+    const both = entriesOf(other()).filter(e => e.stars).length >= 3 && recommend(catalogue(), entriesOf(other()), { limit: 30 }).some(x => x.title.id === id);
+    const why = t.foundFor === p && t.why ? t.why : b ? `Picked because you gave ${b.title} ${b.stars} out of 5.` : '';
+    $('info-body').innerHTML = `${cover(t)}<div><h2>${esc(t.title)}</h2><p class="dim">${esc(meta(t))}</p><p>${ratings(t)}</p><p>${where(t)}</p></div>
+      <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${both ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
+      <p class="acts">${links.map(([n, u]) => `<a href="${esc(u + encodeURIComponent(t.title))}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>
+      <p class="acts"><button class="btn" data-act="skip" data-id="${esc(id)}">Not for me</button>${sample && canSearch ? `<button class="btn" data-act="check" data-id="${esc(id)}" ${ui.busy[id] ? 'disabled' : ''}>${ui.busy[id] ? 'Checking…' : 'Check ratings'}</button>` : ''}<button class="btn" data-close>Close</button></p></div>`;
+    if (!$('info').open) $('info').showModal();
   }
 
   /* ---------- actions ---------- */
-  function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
+  function notice(s) { $('notice').textContent = s; $('notice').hidden = !s; }
   let toastTimer, undo;
-  function toast(text, back) {
-    undo = back; const el = $('toast'); el.firstChild.textContent = text; el.lastChild.hidden = !back; el.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 7000);
+  function toast(s, back) {
+    undo = back; const el = $('toast'); el.firstChild.textContent = s; el.lastChild.hidden = !back; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
   }
-  async function setEntry(id, patch, text, p = ui.person) {
-    const key = keyOf(p, id), before = data.entries.get(key), t = catalogue().find(x => x.id === id);
-    const ok = await save(() => patch ? store.put('entries', key, { person: p, titleId: id, title: t?.title || before?.title || id, at: Date.now(), ...patch }) : store.del('entries', key));
-    if (ok && text) toast(text, () => save(() => before ? store.put('entries', key, { ...before }) : store.del('entries', key)));
+  // at: when it was watched or saved. mod: when this line last changed, which decides between two phones.
+  async function setEntry(id, patch, said, p = ui.person) {
+    const k = keyOf(p, id), before = data.entries.get(k), t = titleOf(id);
+    const line = v => ({ person: p, titleId: id, title: t?.title || before?.title || id, at: Date.now(), ...v, mod: Date.now() });
+    const ok = await save(() => store.put('entries', k, line(patch)));
+    if (ok && said) toast(said, () => save(() => store.put('entries', k, before ? { ...before, mod: Date.now() } : line({ status: 'gone' }))));
     return ok;
   }
-  const titleOf = id => catalogue().find(t => t.id === id);
   const acts = {
+    info,
     async rate(id, n) {
       const t = titleOf(id), before = data.entries.get(keyOf(ui.person, id));
       $('seen').close();
-      await setEntry(id, { status: 'watched', stars: n, at: before?.status === 'watched' ? before.at : Date.now() }, `${t?.title || 'It'} is marked as watched, ${n} out of 5. Picks updated.`);
+      await setEntry(id, { status: 'watched', stars: n, at: before?.status === 'watched' ? before.at : Date.now() }, `${t?.title || 'It'} is marked as watched, ${n} out of 5.`);
     },
-    next(id) { const t = titleOf(id); return setEntry(id, { status: 'next', askAt: Date.now() + ASK_AFTER[t.type] }, `Saved. You will be asked how ${t.title} was.`); },
-    skip(id) { return setEntry(id, { status: 'skip' }, `${titleOf(id).title} is hidden, with less like it.`); },
-    later(id) { return setEntry(id, { ...data.entries.get(keyOf(ui.person, id)), askAt: Date.now() + 24 * 3600e3 }, 'You will be asked again tomorrow.'); },
-    drop(id) { return setEntry(id, null, 'Removed.'); },
+    next(id) { const t = titleOf(id); $('info').close(); return setEntry(id, { status: 'next', askAt: Date.now() + ASK_AFTER[t.type] }, `${t.title} is saved for next.`); },
+    skip(id) { $('info').close(); return setEntry(id, { status: 'skip' }, `${titleOf(id).title} is hidden.`); },
+    later(id) { const e = data.entries.get(keyOf(ui.person, id)); return setEntry(id, { ...e, askAt: Date.now() + 24 * 3600e3 }, 'You will be asked again tomorrow.'); },
+    drop(id) { return setEntry(id, { status: 'gone' }, 'Removed.'); },
     seen(id) {
       const t = titleOf(id);
       $('seen-h').textContent = `How was ${t.title}?`; $('seen-stars').innerHTML = stars(id, t.title);
-      $('seen-later').onclick = () => { $('seen').close(); setEntry(id, { status: 'watched' }, `${t.title} is marked as watched. Its stars are waiting at the top.`); };
+      $('seen-later').onclick = () => { $('seen').close(); setEntry(id, { status: 'watched' }, `${t.title} is marked as watched.`); };
       $('seen').showModal();
     },
-    genre(g) { toggle(ui.genres, g); }, service(x) { toggle(ui.services, x); },
     check
   };
-  function toggle(arr, x) { const i = arr.indexOf(x); i < 0 ? arr.push(x) : arr.splice(i, 1); saveFilters(); render(); }
   document.addEventListener('click', e => {
     if (e.target.nodeName === 'DIALOG') return e.target.close(); // a tap outside the box
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close != null) return b.closest('dialog').close();
     if (b.dataset.person) return pickPerson(b.dataset.person);
-    if (b.dataset.kind != null) { ui.kind = b.dataset.kind; ui.shown = 13; return render(); }
     if (b.dataset.act && ready) {
       if (b.closest('#add')) return addTitle(+b.dataset.n);
       acts[b.dataset.act](b.dataset.id, +b.dataset.n);
     }
   });
-  function pickPerson(p) { ui.person = p; loadFilters(); ui.all = false; try { localStorage.setItem('tt-person', p); } catch {} document.body.dataset.person = p; render(); }
+  function pickPerson(p) { ui.person = p; loadFilters(); wasCold = null; try { localStorage.setItem('tt-person', p); } catch {} render(); }
   document.querySelector('[role=tablist]').addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     pickPerson(other()); $('tab-' + ui.person).focus();
   });
+  for (const f of ['kind', 'genre', 'service']) $(f).onchange = e => { ui[f] = e.target.value; ui.page = 0; keep.set('tt-filters-' + ui.person, { kind: ui.kind, genre: ui.genre, service: ui.service }); render(); };
+  const turn = by => { ui.page += by; render(); $('picks-s').scrollIntoView(); };
+  $('prev').onclick = () => turn(-1); $('next-page').onclick = () => turn(1);
   $('toast').lastChild.onclick = () => { $('toast').hidden = true; undo?.(); };
   $('shuffle').onclick = () => { ui.shuffle++; render(); };
-  $('more').onclick = () => { ui.all = !ui.all; render(); };
-  $('find-btn').onclick = findNew;
-  $('more-picks').onclick = () => { ui.shown += 12; render(); };
-  $('clear').onclick = () => { ui.genres = []; ui.services = []; saveFilters(); render(); };
+  $('find').onclick = findNew;
   $('add').onsubmit = e => e.preventDefault();
   $('add-stars').innerHTML = stars('', 'this title').replace(/^<span[^>]*>|<\/span>$/g, '');
+  $('key-save').onclick = () => { const v = $('key').value.trim(); if (!v) return $('key').focus(); phone.setKey(v); $('key').value = ''; state.text = 'Checking the key…'; renderSync(); sync(); };
+  $('key-drop').onclick = () => { phone.setKey(''); renderSync(); sync(); };
+  $('sync-now').onclick = () => { state.text = 'Syncing…'; renderSync(); sync(); };
 
   /* ---------- asking Claude ---------- */
   const SHAPE = `{"title": string, "year": number, "type": "movie" or "series", "lang": original language in English, "tags": 4 to 7 strings, only from the list, "about": one plain sentence under 100 characters in your own words, "imdb": number or null, "rt": Rotten Tomatoes critics percentage or null, "where": array of streaming services that carry it in the United Arab Emirates, using these names when they apply: ${SERVICES.join(', ')}}`;
-  const num = (v, lo, hi) => { const n = typeof v === 'string' ? parseFloat(v) : v; return typeof n === 'number' && n >= lo && n <= hi ? n : null; };
-  const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-  const places = v => Array.isArray(v) ? v.map(x => str(x, 30)).filter(Boolean).slice(0, 4) : [];
-  function clean(raw, yearOptional) {
+  function clean(raw) {
     const title = str(raw?.title, 120), year = num(raw?.year, 1900, 2100);
-    if (!title || (!year && !yearOptional)) return null;
+    if (!title || !year) return null;
     return {
       title, year, type: raw.type === 'movie' ? 'movie' : 'series', lang: str(raw.lang, 30), about: str(raw.about, 160),
-      tags: Array.isArray(raw.tags) ? [...new Set(raw.tags.map(x => str(x, 30).toLowerCase()))].filter(x => TAGS.includes(x)).slice(0, 8) : [],
-      imdb: num(raw.imdb, 1, 10), rt: num(raw.rt, 0, 100), where: places(raw.where), imdbOk: canSearch, rtOk: canSearch, ...(canSearch ? { checkedAt: Date.now() } : {})
+      tags: words(raw.tags, 20, 30).map(x => x.toLowerCase()).filter(x => TAGS.includes(x)).slice(0, 8),
+      imdb: num(raw.imdb, 1, 10), rt: num(raw.rt, 0, 100), where: words(raw.where, 4, 30), imdbOk: canSearch, rtOk: canSearch, ...(canSearch ? { checkedAt: Date.now() } : {})
     };
   }
   const opts = () => ({ cache: false, ...(canSearch ? { webSearch: true } : {}) });
@@ -266,8 +342,8 @@
     const p = ui.person, list = catalogue(), byId = new Map(list.map(t => [t.id, t])), es = entriesOf(p);
     const line = e => { const t = byId.get(e.titleId); return t && `${t.title} (${t.year}, ${t.type})`; };
     const rated = es.filter(e => e.stars).sort((a, b) => b.stars - a.stars).slice(0, 80).map(e => `${line(e)}: ${e.stars}/5`);
-    const no = es.filter(e => e.status === 'skip').map(line).filter(Boolean).slice(-40), svc = ui.services;
-    ui.busy.find = true; render();
+    const no = es.filter(e => e.status === 'skip').map(line).filter(Boolean).slice(-40);
+    ui.busy.find = true; render(); toast('Claude is looking. This takes a minute or two.');
     try {
       const out = await sample.json(`Recommend six titles for one viewer to watch next, based on their own ratings out of 5.
 
@@ -277,53 +353,46 @@ ${no.length ? '\nThey turned these down:\n' + no.join('\n') : ''}
 
 Rules:
 - Work out what the high ratings share and what the low ratings share. Suggest titles that fit, including at least two from the last two years and one less obvious choice.
-${ui.genres.length ? `- Every title must belong to at least one of these genres: ${ui.genres.join(', ')}.\n` : ''}- ${ui.kind ? 'All six must be ' + (ui.kind === 'movie' ? 'movies.' : 'series.') : 'Mix movies and series.'}
-- The viewer lives in the United Arab Emirates. Each title must be out already and streamable there${svc.length ? ', on one of: ' + svc.join(', ') : ''}.
+${ui.genre ? `- Every title must be ${ui.genre}.\n` : ''}- ${ui.kind ? 'All six must be ' + (ui.kind === 'movie' ? 'movies.' : 'series.') : 'Mix movies and series.'}
+- The viewer lives in the United Arab Emirates. Each title must be out already and streamable there${ui.service ? ' on ' + ui.service : ''}.
 - ${canSearch ? 'Search the web for each title to confirm its current IMDb rating, Rotten Tomatoes critics score and UAE streaming service. Use null for a rating you could not find. Never guess.' : 'Use null for any rating you are not sure of.'}
 - Do not suggest any of these: ${list.map(t => t.title).join('; ')}.
 
 Tags to choose from: ${TAGS.join(', ')}.
 
 Reply with only a JSON array of six objects shaped like ${SHAPE}, each with one more field "why": one sentence under 120 characters that speaks to the viewer as "you" and names a title they rated.`, opts());
-      const found = (Array.isArray(out) ? out : []).map(r => [clean(r), str(r?.why, 180)]).filter(([t]) => t && !known(t)).slice(0, 6);
+      const got = (Array.isArray(out) ? out : []).map(r => [clean(r), str(r?.why, 180)]).filter(([t]) => t && !known(t)).slice(0, 6);
       let n = 0;
-      for (const [t, why] of found) if (await save(() => store.put('titles', makeId(t.title, t.year), { ...t, why, foundFor: p, at: Date.now() }))) n++;
+      for (const [t, why] of got) if (await save(() => store.put('titles', makeId(t.title, t.year), { ...t, why, foundFor: p, at: Date.now() }))) n++;
       toast(n ? `${n} new ${n === 1 ? 'pick' : 'picks'} added for ${PEOPLE[p]}.` : 'Nothing new came back this time. Rate a few more and try again.');
     } catch (e) { toast(claudeError(e)); }
     ui.busy.find = false; render();
   }
 
   async function check(id) {
-    const t = titleOf(id); ui.busy[id] = true; render();
+    const t = titleOf(id); ui.busy[id] = true; info(id);
     try {
       const r = await sample.json(`Search the web for the ${t.type} "${t.title}"${t.year ? ` (${t.year})` : ''}. Find its current IMDb rating, its Rotten Tomatoes critics score and which streaming services carry it in the United Arab Emirates. Use null or an empty array for anything you could not confirm. Never guess.
 Reply with only JSON: {"imdb": number or null, "rt": number or null, "where": array of service names, using these when they apply: ${SERVICES.join(', ')}}`, opts());
-      const c = { imdb: num(r?.imdb, 1, 10), rt: num(r?.rt, 0, 100), where: places(r?.where) };
+      const c = { imdb: num(r?.imdb, 1, 10), rt: num(r?.rt, 0, 100), where: words(r?.where, 4, 30) };
       if (c.imdb == null && c.rt == null && !c.where.length) toast(`Nothing could be confirmed for ${t.title}.`);
       else if (await save(() => store.put('checks', id, { ...c, at: Date.now() }))) toast(`${t.title} is up to date.`);
     } catch (e) { toast(claudeError(e)); }
-    delete ui.busy[id]; render();
+    delete ui.busy[id]; render(); if ($('info').open) info(id);
   }
 
   // Without Claude, the person says what a new title is.
   function describe(title) {
     return new Promise(done => {
-      const d = $('tell'), tags = new Set(); let type = 'movie', out = null;
+      const d = $('tell'); let out = null;
       $('tell-h').textContent = title;
-      $('tell-tags').innerHTML = Object.keys(GENRES).map(g => `<button data-v="${esc(g)}" aria-pressed="false">${esc(g)}</button>`).join('');
-      const paint = () => {
-        [...$('tell-type').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === type));
-        [...$('tell-tags').children].forEach(b => b.setAttribute('aria-pressed', tags.has(b.dataset.v)));
-        $('tell-ok').disabled = !tags.size;
-      };
-      $('tell-type').onclick = e => { const v = e.target.dataset.v; if (v) { type = v; paint(); } };
-      $('tell-tags').onclick = e => { const v = e.target.dataset.v; if (v) { tags.has(v) ? tags.delete(v) : tags.add(v); paint(); } };
-      $('tell-ok').onclick = () => { out = { title, year: null, type, lang: '', about: '', tags: [...tags].map(g => GENRES[g][0]), imdb: null, rt: null, where: [] }; d.close(); };
+      $('tell-genre').innerHTML = '<option value="">Choose one</option>' + Object.keys(GENRES).map(g => `<option>${esc(g)}</option>`).join('');
+      $('tell-ok').disabled = true; $('tell-genre').onchange = e => { $('tell-ok').disabled = !e.target.value; };
+      $('tell-ok').onclick = () => { out = { title, year: null, type: $('tell-type').value, lang: '', about: '', tags: [GENRES[$('tell-genre').value][0]], imdb: null, rt: null, where: [] }; d.close(); };
       d.onclose = () => done(out);
-      paint(); d.showModal();
+      d.showModal();
     });
   }
-
   async function addTitle(n) {
     const q = $('q').value.trim(), p = ui.person;
     if (!q) { $('q').focus(); return toast('Type a title first, then tap the stars.'); }
@@ -333,69 +402,33 @@ Reply with only JSON: {"imdb": number or null, "rt": number or null, "where": ar
       let got = null;
       if (sample) {
         ui.busy.add = true; toast(`Looking up ${q}…`);
-        try { got = clean(await sample.json(`A viewer says they have watched "${q}". Identify the movie or series they most likely mean${canSearch ? ', searching the web if needed for its ratings and UAE streaming service' : ''}. If nothing reply null.
+        try { got = clean(await sample.json(`A viewer says they have watched "${q}". Identify the movie or series they most likely mean${canSearch ? ', searching the web if needed for its ratings and UAE streaming service' : ''}. If nothing matches, reply null.
 Tags to choose from: ${TAGS.join(', ')}.
 Reply with only JSON shaped like ${SHAPE}, or null.`, opts())); } catch (e) { toast(claudeError(e)); ui.busy.add = false; return; }
         ui.busy.add = false;
         if (!got) return toast(`No movie or series called ${q} was found. Check the spelling.`);
-      } else {
-        got = await describe(q);
-        if (!got) return;
-      }
+      } else if (!(got = await describe(q))) return;
       t = known(got);
-      if (!t) { const id = makeId(got.title, got.year); if (!await save(() => store.put('titles', id, { ...got, at: Date.now() }))) return; t = { id, title: got.title, ...got }; }
+      if (!t) { const id = makeId(got.title, got.year); if (!await save(() => store.put('titles', id, { ...got, at: Date.now() }))) return; t = { id, ...got }; }
     }
     if ($('q').value.trim() === q) $('q').value = '';
     await setEntry(t.id, { status: 'watched', stars: n, title: t.title }, `${t.title}${t.year ? ` (${t.year})` : ''} is marked as watched, ${n} out of 5.`, p);
   }
 
-  /* ---------- moving ratings between phones ---------- */
-  const MARK = 'two-tickets:';
-  const packed = () => MARK + JSON.stringify({ entries: Object.fromEntries(data.entries), titles: Object.fromEntries(data.titles), checks: Object.fromEntries(data.checks) });
-  $('copy').onclick = async () => {
-    if (!ready) return;
-    if (!data.entries.size) return toast('There is nothing to copy yet. Rate something first.');
-    $('code').value = packed();
-    try { await navigator.clipboard.writeText($('code').value); toast(`Copied ${data.entries.size} titles. Paste the code on the other phone.`); }
-    catch { $('code').select(); toast('Select the code in the box and copy it.'); }
-  };
-  $('paste').onclick = async () => {
-    if (!ready) return;
-    let got; const text = $('code').value.trim();
-    try { got = JSON.parse(text.slice(text.indexOf(MARK) + MARK.length)); if (!text.includes(MARK) || !got.entries) throw 0; } catch { return toast('That is not a Two Tickets code. Copy the whole code and try again.'); }
-    const okId = /^[a-z0-9_-]{1,150}$/, put = [];
-    for (const [id, t] of Object.entries(got.titles || {})) {
-      const c = okId.test(id) && !data.titles.has(id) && clean(t, true);
-      if (c) put.push(['titles', id, { ...c, imdbOk: !!t.imdbOk, rtOk: !!t.rtOk, at: num(t.at, 0, 9e15) || 0, ...(PEOPLE[t.foundFor] ? { foundFor: t.foundFor, why: str(t.why, 180) } : {}), ...(num(t.checkedAt, 0, 9e15) ? { checkedAt: t.checkedAt } : {}) }]);
-    }
-    for (const [id, c] of Object.entries(got.checks || {})) {
-      if (okId.test(id) && c && (c.at || 0) > (data.checks.get(id)?.at || 0)) put.push(['checks', id, { imdb: num(c.imdb, 1, 10), rt: num(c.rt, 0, 100), where: places(c.where), at: num(c.at, 0, 9e15) || 0 }]);
-    }
-    let n = 0;
-    for (const e of Object.values(got.entries)) {
-      if (!PEOPLE[e?.person] || !okId.test(e.titleId) || !['watched', 'next', 'skip'].includes(e.status)) continue;
-      const key = keyOf(e.person, e.titleId), mine = data.entries.get(key), at = num(e.at, 0, 9e15) || 0;
-      if (mine && mine.at >= at) continue; // the newer of the two wins
-      const s = num(e.stars, 1, 5), v = { person: e.person, titleId: e.titleId, title: str(e.title, 120), status: e.status, at };
-      if (e.status === 'watched' && s) v.stars = Math.round(s);
-      if (e.status === 'next') v.askAt = num(e.askAt, 0, 9e15) || Date.now();
-      put.push(['entries', key, v]); n++;
-    }
-    $('paste').disabled = true;
-    let ok = true;
-    for (const [c, id, v] of put) if (!(ok = await save(() => store.put(c, id, v)))) break;
-    $('paste').disabled = false;
-    if (ok) { $('code').value = ''; toast(n ? `Added ${n} ${n === 1 ? 'title' : 'titles'}. Picks updated.` : 'You already have everything in that code.'); }
-  };
-  // Android's back button: close an open box first, otherwise let the app close.
+  /* ---------- the Android app ---------- */
+  // Back closes an open box first, otherwise the app closes.
   window.ttBack = () => { const d = document.querySelector('dialog[open]'); d?.close(); return !!d; };
+  window.ttUpdate = v => { $('update').hidden = false; $('update').firstElementChild.textContent = `Version ${v} is ready.`; };
+  $('update-go').onclick = () => phone.update();
+  if (phone?.version) $('version').textContent = 'Version ' + phone.version() + '. ';
 
   /* ---------- start ---------- */
-  addEventListener('claude:export', e => { if (ready) e.detail.setRows('#picks', picksFor(ui.person, catalogue(), ui.kind).map(r => ({ For: me(), Title: r.title.title, Year: r.title.year, Type: kindName(r.title), 'Stream in UAE': r.title.where.join(', '), IMDb: r.title.imdb ?? '', 'Rotten Tomatoes': r.title.rt ?? '' }))); });
+  addEventListener('claude:export', e => { if (ready) e.detail.setRows('#picks', picks.map(r => ({ For: PEOPLE[ui.person], Title: r.title.title, Year: r.title.year, Type: r.title.type, 'Stream in UAE': r.title.where.join(', '), IMDb: r.title.imdb ?? '', 'Rotten Tomatoes': r.title.rt ?? '' }))); });
   const hot = window.claude?.hot;
-  hot?.snapshot?.(() => ({ person: ui.person, kind: ui.kind, q: $('q').value }));
-  const boot = d => { if (PEOPLE[d?.person]) ui.person = d.person; if (d?.kind) ui.kind = d.kind; if (d?.q) $('q').value = d.q; document.body.dataset.person = ui.person; start(); startClaude(); };
+  hot?.snapshot?.(() => ({ person: ui.person, page: ui.page, q: $('q').value }));
+  const boot = d => { if (PEOPLE[d?.person]) { ui.person = d.person; loadFilters(); } if (d?.page) ui.page = d.page; if (d?.q) $('q').value = d.q; $('covers-by').hidden = !PICTURES; start(); startClaude(); };
   hot?.ready ? hot.ready(boot) : boot(hot?.data);
-  // Coming back to the page is when "did you watch it?" matters.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+  // Coming back is when "did you watch it?" matters, and when the other phone may have news.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); sync(); });
+  addEventListener('online', sync);
 })();

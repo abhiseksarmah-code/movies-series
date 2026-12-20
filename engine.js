@@ -74,8 +74,8 @@
     const out = [], limit = opts.limit || 13;
     while (out.length < limit && pool.length) {
       let best = 0, bestScore = -Infinity;
-      pool.slice(0, 40).forEach((c, i) => {
-        const same = out.length ? Math.max(...out.map(o => dot(c.v, o.v))) : 0;
+      pool.slice(0, 30).forEach((c, i) => {
+        const same = out.length ? Math.max(...out.slice(-12).map(o => dot(c.v, o.v))) : 0;
         const s = c.score - 0.22 * same;
         if (s > bestScore) { bestScore = s; best = i; }
       });

@@ -8,18 +8,21 @@ waitfor() { for _ in $(seq 1 30); do screen | grep -q "$1" && return 0; sleep 2;
 tap() { # centre of the nth node whose text or description matches
   local b; b=$(screen | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | sed -n "${2:-1}p" | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
+start() { adb shell am start -W -n com.abhisek.twotickets/.MainActivity; }
+watched() { screen | grep -oE 'Watched \([0-9]+\)' | head -1 | grep -oE '[0-9]+'; }
 adb install -r TwoTickets.apk
-adb shell am start -W -n com.abhisek.twotickets/.MainActivity
-waitfor 'Rate what you have seen'
+start
 waitfor 'Box Office'
+waitfor 'Watched (' ; sleep 8       # the packed ratings are in, and the ones on GitHub have arrived
 adb exec-out screencap -p > shots/1-start.png
-waitfor 'Breaking Bad'
-tap '4 out of 5' 2         # the first row of stars belongs to the box for typing a title, the second to Breaking Bad
-waitfor 'Breaking Bad is marked as watched, 4 out of 5'
-adb exec-out screencap -p > shots/2-rated.png
-adb shell am force-stop com.abhisek.twotickets
-adb shell am start -W -n com.abhisek.twotickets/.MainActivity
-waitfor 'Because you gave Breaking Bad 4 out of 5'   # still remembered, and still shaping the picks
-adb exec-out screencap -p > shots/3-after-restart.png
+before=$(watched)
+tap 'Seen it'
+waitfor 'How was'
+adb exec-out screencap -p > shots/2-rate.png
+tap '4 out of 5'
+waitfor 'marked as watched'
+adb shell am force-stop com.abhisek.twotickets   # closed straight after rating
+start
+waitfor "Watched ($((before + 1)))"
 adb logcat -d | grep -E 'AndroidRuntime.*FATAL|chromium.*(Uncaught|ERROR:CONSOLE)' && { echo 'errors in the log'; exit 1; } || true
-echo 'App starts, saves a rating and keeps it after a restart.'
+echo "App starts with $before shared ratings, saves another and keeps it after a restart."
