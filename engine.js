@@ -48,12 +48,16 @@
     return { w, seeds, taste, rated: entries.filter(e => e.status === 'watched' && e.stars).length };
   }
 
+  // Any of the chosen genres, and any of the chosen services.
+  const matches = (t, { genres, services }) => (!genres?.length || t.tags.some(x => genres.includes(x)))
+    && (!services?.length || t.where.some(x => services.includes(x)));
+
   function recommend(titles, entries, opts = {}) {
     const m = learn(titles, entries), done = new Set(entries.map(e => e.titleId));
     // The fewer ratings there are, the more the reviews count.
     const trust = m.seeds.length / (m.seeds.length + 2);
     let pool = titles.filter(t => !done.has(t.id) && (!opts.type || t.type === opts.type)
-      && (!opts.services?.length || t.where.some(s => opts.services.includes(s))))
+      && matches(t, opts))
       .map(t => {
         const v = vec(t, m.w), fit = dot(v, m.taste);
         let near = 0, because = null;
@@ -70,7 +74,7 @@
     const out = [], limit = opts.limit || 13;
     while (out.length < limit && pool.length) {
       let best = 0, bestScore = -Infinity;
-      pool.slice(0, 60).forEach((c, i) => {
+      pool.slice(0, 40).forEach((c, i) => {
         const same = out.length ? Math.max(...out.map(o => dot(c.v, o.v))) : 0;
         const s = c.score - 0.22 * same;
         if (s > bestScore) { bestScore = s; best = i; }
@@ -99,6 +103,6 @@
   const ASK_AFTER = { movie: 3 * 3600e3, series: 48 * 3600e3 };
   const toAsk = (entries, now) => entries.filter(e => (e.status === 'next' && e.askAt && e.askAt <= now) || (e.status === 'watched' && !e.stars));
 
-  const api = { recommend, tasteSummary, toAsk, ASK_AFTER, quality };
+  const api = { recommend, matches, tasteSummary, toAsk, ASK_AFTER, quality };
   if (typeof module !== 'undefined') module.exports = api; else root.TT_ENGINE = api;
 })(this);

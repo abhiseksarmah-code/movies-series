@@ -44,3 +44,8 @@ test('it asks about a saved title only once the time has come, and about missing
   assert.deepEqual(E.toAsk(es, 50).map(e => e.titleId), ['a', 'c']);
 });
 test('no history still gives picks', () => assert.equal(E.recommend(TITLES, []).length, 13));
+test('genre filter takes any chosen genre and combines with the service filter', () => {
+  const r = E.recommend(TITLES, [w('Dark', 5)], { genres: ['horror', 'romance'], services: ['Netflix'], limit: 99 });
+  assert(r.length > 5 && r.every(x => x.title.tags.some(t => t === 'horror' || t === 'romance') && x.title.where.includes('Netflix')));
+  assert(r.some(x => x.title.tags.includes('horror')) && r.some(x => x.title.tags.includes('romance')));
+});

@@ -5,18 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Tickets</title>
 <meta name="claude:search" content="Two Tickets is a movie and series recommender for a couple, with one tab for Abhi and one for Atrayee. Each person rates what they have watched out of 5, and the picks re-sort around those ratings. Every pick is a cinema-ticket card with where to stream it in the UAE, the IMDb rating and the Rotten Tomatoes score. Also: watchlist, what to watch, film tracker.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap">
 <style>
+@font-face{font-family:'Roboto Condensed';font-weight:100 900;font-display:swap;src:url(fonts/roboto-condensed-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:'Roboto Condensed';font-weight:100 900;font-display:swap;src:url(fonts/roboto-condensed-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
 :root{color-scheme:light dark;
   --abhi:light-dark(#ffc42e,#3b2a05);--atrayee:light-dark(#ff9bb3,#431426);
   --bg:var(--abhi);--ticket:light-dark(#fff,#57400f);--ink:light-dark(#26140f,#ffefc9);--soft:light-dark(#5d463c,#e0c78d);
   --go:light-dark(#0b5a55,#86e3d7);--on-go:light-dark(#fff,#06302d);--line:light-dark(#26140f40,#ffefc94d);
-  --show:'Big Shoulders Display','Arial Narrow',Impact,sans-serif}
+  --show:'Roboto Condensed','Arial Narrow',sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 body[data-person=atrayee]{--bg:var(--atrayee);--ticket:light-dark(#fff,#63213b);--ink:light-dark(#2b1019,#ffe4eb);--soft:light-dark(#68404e,#eab3c3);
   --go:light-dark(#7a1f5c,#f9bde9);--on-go:light-dark(#fff,#470f36);--line:light-dark(#2b101940,#ffe4eb4d)}
+@supports not (color:light-dark(#000,#fff)){ /* older Android WebView: light colours only */
+  :root{color-scheme:light;--abhi:#ffc42e;--atrayee:#ff9bb3;--ticket:#fff;--ink:#26140f;--soft:#5d463c;--go:#0b5a55;--on-go:#fff;--line:#26140f40}
+  body[data-person=atrayee]{--ticket:#fff;--ink:#2b1019;--soft:#68404e;--go:#7a1f5c;--on-go:#fff;--line:#2b101940}}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 17px/1.45 'Roboto Condensed','Arial Narrow',sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--show);line-height:1.05;margin:0;text-wrap:balance}h2{font-size:34px;font-weight:800}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 .in{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,32px)}section{padding-block:22px}
@@ -30,12 +34,12 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 .bar{background:#26140f;color:#fff}.bar .in{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px}
 .bar h1{font-size:26px;font-weight:800}claude-share{--claude-color:#fff;--claude-background:transparent}
 .tabs{background:#26140f;display:grid;grid-template-columns:1fr 1fr}
-.tabs button{border:0;min-height:clamp(84px,14vw,148px);padding:10px clamp(16px,3vw,32px);text-align:left;font:900 clamp(44px,10.5vw,118px)/.9 var(--show);color:light-dark(#26140f,#ffefc9)}
-#tab-abhi{background:var(--abhi)}#tab-atrayee{background:var(--atrayee);text-align:right;color:light-dark(#2b1019,#ffe4eb)}
+.tabs button{border:0;min-height:clamp(84px,14vw,148px);padding:10px clamp(16px,3vw,32px);text-align:left;font:900 clamp(44px,10.5vw,118px)/.9 var(--show);color:#26140f;color:light-dark(#26140f,#ffefc9)}
+#tab-abhi{background:var(--abhi)}#tab-atrayee{background:var(--atrayee);text-align:right;color:#2b1019;color:light-dark(#2b1019,#ffe4eb)}
 .tabs button[aria-selected=false]{filter:brightness(.72);opacity:.8;border-radius:0}.tabs button[aria-selected=false]:hover{filter:brightness(.88);opacity:1}
 .tabs button:focus-visible{outline-offset:-6px}
 </style>
-<header class="bar"><div class="in"><h1>Two Tickets</h1><claude-share></claude-share></div></header>
+<header class="bar"><div class="in"><h1>Abhi &amp; Tupu’s Box Office</h1><claude-share></claude-share></div></header>
 <div class="tabs" role="tablist" aria-label="Whose picks">
   <button role="tab" id="tab-abhi" data-person="abhi" aria-controls="panel" aria-selected="true">Abhi</button>
   <button role="tab" id="tab-atrayee" data-person="atrayee" aria-controls="panel" aria-selected="false" tabindex="-1">Atrayee</button>
@@ -58,7 +62,10 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 .head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:14px}.head p{margin:4px 0 0;max-width:62ch}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--ink);background:none;font-weight:600}
 .chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-details.box{margin-bottom:14px}details.box summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}details.box summary::before{content:"+";font:800 24px/1 var(--show)}details.box[open] summary::before{content:"–"}
+.filters{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;margin-bottom:6px}.filters>b{font-weight:600}
+.filters .chips button{padding-inline:12px}.filters .chips span{opacity:.75;font-weight:500;margin-left:5px}.filters button:disabled{opacity:.4;cursor:default}
+#match{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:44px;margin:0 0 8px}
+@media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr);gap:4px}.filters .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:3px 16px 8px;scrollbar-width:none}.filters .chips button{flex:none}}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 .ticket{--stub:104px;background:var(--ticket);border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) var(--stub);
   -webkit-mask:radial-gradient(circle 10px at calc(100% - var(--stub)) 0,#0000 97%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--stub)) 100%,#0000 97%,#000) 0 100%/100% 51% no-repeat;
@@ -80,8 +87,11 @@ details.box{margin-bottom:14px}details.box summary{cursor:pointer;font-weight:60
 <section id="picks-s" aria-labelledby="picks-h">
   <div class="head"><div><h2 id="picks-h" tabindex="-1">Picks</h2><p id="picks-p"></p></div>
     <div class="chips" id="kind" role="group" aria-label="Show"><button data-kind="" aria-pressed="true">Everything</button><button data-kind="movie" aria-pressed="false">Movies</button><button data-kind="series" aria-pressed="false">Series</button></div></div>
-  <details class="box"><summary id="svc-sum">Only show what we subscribe to</summary><div class="chips" id="services" role="group" aria-label="Streaming services"></div></details>
+  <div class="filters"><b id="g-l">Genre</b><div class="chips" id="genres" role="group" aria-labelledby="g-l"></div>
+    <b id="s-l">Streaming on</b><div class="chips" id="services" role="group" aria-labelledby="s-l"></div></div>
+  <p id="match"><span role="status"></span><button class="plain" id="clear" hidden>Clear filters</button></p>
   <div class="grid" id="picks"><p class="wait">Opening your list…</p></div>
+  <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="more-picks" hidden>Show more picks</button></div>
   <div class="find" id="find" hidden><div><h3 id="find-h">Want something newer?</h3><p id="find-p"></p></div><button class="btn go" id="find-btn">Find six new picks</button></div>
 </section>
 
@@ -105,8 +115,24 @@ form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:14px}form l
   <ul class="list" id="rate"></ul><button class="plain" id="shuffle">Show me others</button></section>
 <section id="learn-s" hidden><div class="two"><div><h2 id="taste-h">What it has learned</h2><dl class="taste" id="taste"></dl></div>
   <div><h2>Watched</h2><ul class="list" id="history"></ul><button class="plain" id="more" hidden></button></div></div></section>
+<section aria-labelledby="move-h"><h2 id="move-h">Move ratings to another phone</h2>
+  <p style="margin:4px 0 10px;max-width:62ch">Copy the code here, send it to the other phone and paste it into the same box there. Both lists are combined, and nothing is removed.</p>
+  <textarea id="code" rows="3" aria-labelledby="move-h" spellcheck="false" autocomplete="off" placeholder="Paste a code here"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" id="copy">Copy my code</button><button class="btn" id="paste">Add pasted ratings</button></div></section>
 <footer class="note"><p id="foot"></p></footer>
 </main>
+<style>
+::placeholder{color:var(--soft);opacity:1}
+#code{width:100%;max-width:640px;display:block;padding:10px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--ticket);color:inherit;font:450 16px/1.4 'Roboto Condensed','Arial Narrow',sans-serif;resize:vertical}
+dialog{border:0;border-radius:12px;background:var(--ticket);color:var(--ink);padding:24px;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px)}dialog::backdrop{background:#26140fb8}
+dialog h2{font-size:40px;font-weight:900}dialog p{margin:6px 0 14px}dialog .stars{display:flex;justify-content:space-between;color:var(--go)}dialog .stars button{width:20%;height:64px}dialog .stars svg{width:46px;height:46px}
+.ends{display:flex;justify-content:space-between;font-size:15px;color:var(--soft);margin-bottom:14px}dialog .row{justify-content:space-between}dialog .chips{margin-bottom:14px}
+</style>
+<dialog id="seen" aria-labelledby="seen-h"><h2 id="seen-h"></h2><p>Rate it out of 5 so the next picks fit you better.</p><div id="seen-stars"></div>
+  <div class="ends" aria-hidden="true"><span>Did not like it</span><span>Loved it</span></div><div class="row"><button class="btn" id="seen-later">Rate it later</button><button class="plain" data-close>Cancel</button></div></dialog>
+<dialog id="tell" aria-labelledby="tell-h"><h2 id="tell-h"></h2><p>This one is new to the list. Pick what it is, so the rating can teach something.</p>
+  <div class="chips" id="tell-type" role="group" aria-label="Type"><button data-v="movie" aria-pressed="true">Movie</button><button data-v="series" aria-pressed="false">Series</button></div>
+  <div class="chips" id="tell-tags" role="group" aria-label="Genres"></div><div class="row"><button class="btn go" id="tell-ok" disabled>Save rating</button><button class="plain" data-close>Cancel</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <script src="titles.js"></script>
 <script src="engine.js"></script>

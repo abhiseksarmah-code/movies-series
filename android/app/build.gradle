@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+// The app shows the same page as the website: copy it in at build time, so there is only one copy to edit.
+def web = layout.buildDirectory.dir('web')
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootDir.parentFile) { include 'index.html', 'app.js', 'engine.js', 'titles.js', 'fonts/**' }
+    into web
+}
+
+android {
+    namespace 'com.abhisek.twotickets'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.abhisek.twotickets'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.${versionCode}"
+    }
+    signingConfigs {
+        // Kept in the repo so every build carries the same signature and installs over the last one without losing ratings.
+        // Fine for installing by hand; make a private key before putting the app on a store.
+        shared {
+            storeFile file('sideload.keystore')
+            storePassword 'android'
+            keyAlias 'sideload'
+            keyPassword 'android'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.shared } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir(web)
+}
+tasks.named('preBuild') { dependsOn copyWeb }

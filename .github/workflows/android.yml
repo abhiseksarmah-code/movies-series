@@ -1,0 +1,43 @@
+name: Android app
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '*.html', '*.js', 'fonts/**', 'test/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test test/*.test.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p android :app:assembleRelease --no-daemon --stacktrace
+      - run: mkdir out && cp android/app/build/outputs/apk/release/app-release.apk out/TwoTickets.apk
+      - run: $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs out/TwoTickets.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: TwoTickets-apk, path: out/TwoTickets.apk }
+  try-it:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: TwoTickets-apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash test/android-smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: shots }
