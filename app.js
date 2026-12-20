@@ -1,7 +1,7 @@
 // Two Tickets: the page itself. titles.js is the starter list, engine.js does the learning,
 // merge.js combines copies of the ratings, covers.js finds the pictures.
 (() => {
-  const { TITLES, makeId } = TT_DATA, { recommend, together, matches, tasteSummary, toAsk, ASK_AFTER } = TT_ENGINE;
+  const { TITLES, makeId } = TT_DATA, { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER } = TT_ENGINE;
   const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover } = TT_COVERS, { PLATFORMS, LANGUAGES } = TT_LIVE;
   const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both'], PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
@@ -376,9 +376,40 @@
     $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `${PEOPLE[p] || 'Your'}’s ratings (${seen.length})`;
     $('taste').textContent = sum.likes.length ? `Leans towards ${sum.likes.map(r => tagName(r.name)).join(', ')}${sum.avoids.length ? `. Away from ${sum.avoids.map(r => tagName(r.name)).join(', ')}` : ''}.` : '';
     $('history').innerHTML = seen.map(e => row(byId.get(e.titleId) || { title: e.title || e.titleId }, `<span class="end">${stars(e.titleId, e.title, e.stars || 0)}<button class="x" data-act="drop" data-id="${esc(e.titleId)}" aria-label="Remove ${esc(e.title)}">×</button></span>`)).join('');
-    renderSync();
+    pies(list); renderSync();
     if (hadFocus && document.activeElement === document.body) $('panel').focus({ preventScroll: true });
   }
+  /* ---------- what each person is inclined to ---------- */
+  function pies(list) {
+    const all = Object.fromEntries(['abhi', 'atrayee'].map(p => [p, lean(list, entriesOf(p), GENRES)]));
+    // Each chart names that person's eight strongest genres. The ones they share come first, so they get the same colour in both.
+    const top = p => all[p].slice(0, 8).map(r => r.name), shared = top('abhi').filter(g => top('atrayee').includes(g));
+    const order = p => [...shared, ...top(p).filter(g => !shared.includes(g))];
+    $('lean').innerHTML = who().map(p => {
+      const n = entriesOf(p).filter(e => e.stars).length, name = PEOPLE[p], slots = order(p);
+      if (n < 3 || !all[p].length) return `<div class="pie"><h2>${name}’s genres</h2><p class="dim">${n < 3 ? `The chart appears after three ratings. ${name} has ${n}.` : 'No clear favourites yet. Rate something you liked.'}</p></div>`;
+      const named = all[p].filter(r => slots.includes(r.name) && r.share >= 0.02), rest = 1 - named.reduce((s, r) => s + r.share, 0);
+      const parts = named.map(r => ({ ...r, slot: slots.indexOf(r.name) + 1 })); if (rest > 0.004) parts.push({ name: 'Other', share: rest, slot: 0 });
+      // Percentages that add up to 100.
+      const whole = parts.map(x => Math.floor(x.share * 100)); parts.map((x, i) => [x.share * 100 - whole[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 100 - whole.reduce((a, b) => a + b, 0)).forEach(([, i]) => whole[i]++);
+      parts.forEach((x, i) => { x.pct = whole[i]; });
+      let at = 0; const point = f => { const a = 2 * Math.PI * f - Math.PI / 2; return (50 + 48 * Math.cos(a)).toFixed(2) + ' ' + (50 + 48 * Math.sin(a)).toFixed(2); };
+      const slices = [...parts].sort((a, b) => (a.slot || 99) - (b.slot || 99)).map(x => { // neighbours follow the palette's order, which keeps them easy to tell apart
+        const from = at, to = at += x.share;
+        return parts.length === 1 ? `<circle cx="50" cy="50" r="48" class="g${x.slot}" data-g="${esc(x.name)}"/>` : `<path class="g${x.slot}" data-g="${esc(x.name)}" d="M50 50L${point(from)}A48 48 0 ${x.share > 0.5 ? 1 : 0} 1 ${point(to)}Z"/>`;
+      }).join('');
+      return `<div class="pie"><h2>${name}’s genres</h2><p class="dim">From ${n} ratings. Higher stars count for more.</p>
+        <div class="plot"><svg viewBox="0 0 100 100" role="img" aria-label="Pie chart: ${esc(parts.map(x => `${x.name} ${x.pct}%`).join(', '))}">${slices}</svg>
+        <ul>${parts.map(x => `<li data-g="${esc(x.name)}"><i class="g${x.slot}"></i><span>${esc(x.name)}</span><b>${x.pct}%</b></li>`).join('')}</ul></div></div>`;
+    }).join('');
+  }
+  // Pointing at or tapping a slice picks out its line, and the other way round.
+  for (const ev of ['pointerover', 'click']) $('lean').addEventListener(ev, e => {
+    const g = e.target.closest('[data-g]')?.dataset.g, box = e.target.closest('.pie');
+    $('lean').querySelectorAll('.pie').forEach(p => { p.classList.toggle('picked', p === box && !!g); p.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('now', p === box && x.dataset.g === g)); });
+  });
+  $('lean').addEventListener('pointerleave', () => $('lean').querySelectorAll('.picked,.now').forEach(x => x.classList.remove('picked', 'now')));
+
   function renderSync() {
     $('sync-d').hidden = $('sync-top').hidden = !IN_APP;
     $('sync-text').textContent = state.text || 'Checking…';

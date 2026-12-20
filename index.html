@@ -48,7 +48,15 @@ b{font-weight:600}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-weight:400;font-size:20px;color:var(--dim)}details[open]>summary::after{content:"–"}details[open]{padding-bottom:12px}
 li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--line)}li b{display:block}.end{display:flex;align-items:center;flex:none}
 #add{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:10px 0}#q{flex:1 1 200px}
-#keys [data-key]{padding:12px 0;border-top:1px solid var(--line)}#keys .acts{margin-top:8px;gap:8px 12px}#keys input{flex:1 1 180px}#sync-d p{margin-bottom:8px}#live{font-size:13px;flex:1}.sortline{display:flex;gap:12px;align-items:center;margin-top:8px}.sortline label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.sortline select{max-width:170px}footer{margin-top:20px;font-size:13px}
+#keys [data-key]{padding:12px 0;border-top:1px solid var(--line)}#keys .acts{margin-top:8px;gap:8px 12px}#keys input{flex:1 1 180px}#sync-d p{margin-bottom:8px}#live{font-size:13px;flex:1}.sortline{display:flex;gap:12px;align-items:center;margin-top:8px}.sortline label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.sortline select{max-width:170px}/* Chart colours: a fixed order checked for colour-blind readers, with its own steps for dark mode. */
+#lean{--g1:#257de0;--g2:#f47230;--g3:#00b894;--g4:#f2a600;--g5:#ee7fac;--g6:#008a17;--g7:#6a4ce2;--g8:#ec4647;--g0:#9aa1ab;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:20px 0 8px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #lean{--g1:#338ced;--g2:#e76624;--g3:#00a888;--g4:#d28e05;--g5:#e24d8b;--g6:#0aac23;--g7:#9887ef;--g8:#eb6263;--g0:#7f8794}}
+:root[data-theme=dark] #lean{--g1:#338ced;--g2:#e76624;--g3:#00a888;--g4:#d28e05;--g5:#e24d8b;--g6:#0aac23;--g7:#9887ef;--g8:#eb6263;--g0:#7f8794}
+.pie{background:var(--card);border-radius:8px;padding:14px 16px}.pie p{font-size:13px}.plot{display:grid;grid-template-columns:132px minmax(0,1fr);gap:20px;align-items:center;margin-top:12px;max-width:420px}.plot svg{display:block;width:132px;overflow:visible}
+.plot path,.plot circle{stroke:var(--card);stroke-width:1.5;stroke-linejoin:round}.plot li{min-height:26px;border:0;font-size:14px;gap:8px;justify-content:flex-start;border-radius:4px}.plot li span{flex:1}.plot li b{display:inline;font-variant-numeric:tabular-nums}.plot i{width:12px;height:12px;border-radius:3px;flex:none}
+.picked path:not(.now),.picked i:not(.now *){opacity:.35}.picked li:not(.now){color:var(--dim)}
+.g0{fill:var(--g0);background:var(--g0)}.g1{fill:var(--g1);background:var(--g1)}.g2{fill:var(--g2);background:var(--g2)}.g3{fill:var(--g3);background:var(--g3)}.g4{fill:var(--g4);background:var(--g4)}.g5{fill:var(--g5);background:var(--g5)}.g6{fill:var(--g6);background:var(--g6)}.g7{fill:var(--g7);background:var(--g7)}.g8{fill:var(--g8);background:var(--g8)}
+footer{margin-top:20px;font-size:13px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:20px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 32px)}dialog::backdrop{background:#0008}
 dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-between;margin:10px 0}dialog .stars button{width:52px;height:52px}dialog .stars svg{width:32px;height:32px}dialog label{display:block;margin:12px 0}dialog select{width:100%;display:block;margin-top:4px}
 #info-body .ticket{margin:-20px -20px 14px;border-radius:0}#info-body .full{display:grid;gap:10px}#seen-stars p{font-weight:600}
@@ -83,6 +91,7 @@ dialog h2{font-size:18px}dialog .stars{display:flex;justify-content:space-betwee
   <details id="rate-d"><summary>Rate something you have seen</summary><p class="dim" id="rate-p"></p>
     <form id="add"><input id="q" list="known" autocomplete="off" maxlength="120" aria-label="Movie or series" placeholder="Any movie or series"><datalist id="known"></datalist><span class="stars" id="add-stars" role="group" aria-label="Your rating"></span></form>
     <ul id="rate"></ul><button class="link" id="shuffle">Show others</button></details>
+  <section id="lean" aria-label="Favourite genres"></section>
   <details id="sync-d" hidden><summary>Setup and sync</summary><p id="sync-text" role="status"></p>
     <p class="dim">Keys stay on this phone and are never uploaded.</p><div id="keys">
     <div data-key="tmdb"><p><b>TMDB</b> <span class="dim">finds every movie and series, covers and where they stream.</span></p>

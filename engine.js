@@ -116,10 +116,24 @@
     return { likes: rows.filter(r => r.v > 0.03).slice(0, n).map(scale), avoids: rows.filter(r => r.v < -0.03).reverse().slice(0, 3).map(scale) };
   }
 
+  // What share of a person's liking goes to each genre. A title's stars are split evenly over its genres,
+  // low ratings and refusals count against, and genres that end up at or below zero drop out.
+  // genres: {name: [tags]}
+  function lean(titles, entries, genres) {
+    const byId = new Map(titles.map(t => [t.id, t])), sum = {};
+    entries.forEach(e => {
+      const t = byId.get(e.titleId), p = e.status === 'next' ? 0 : pull(e); if (!t || !p) return;
+      const mine = Object.keys(genres).filter(g => genres[g].some(x => (t.tags || []).includes(x)));
+      mine.forEach(g => { sum[g] = (sum[g] || 0) + p / mine.length; });
+    });
+    const rows = Object.entries(sum).filter(([, v]) => v > 0.001).sort((a, b) => b[1] - a[1]), all = rows.reduce((n, r) => n + r[1], 0);
+    return rows.map(([name, v]) => ({ name, share: v / all }));
+  }
+
   // Is it time to ask "did you watch it?"
   const ASK_AFTER = { movie: 3 * 3600e3, series: 48 * 3600e3 };
   const toAsk = (entries, now) => entries.filter(e => (e.status === 'next' && e.askAt && e.askAt <= now) || (e.status === 'watched' && !e.stars));
 
-  const api = { recommend, together, matches, tasteSummary, toAsk, ASK_AFTER, quality };
+  const api = { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER, quality };
   if (typeof module !== 'undefined') module.exports = api; else root.TT_ENGINE = api;
 })(this);

@@ -74,3 +74,10 @@ test('a new rating moves the list', () => {
   const es = [w('Dark', 5), w('Silo', 4), w('Severance', 5)], at = (l, n) => names(E.recommend(TITLES, l, { limit: 200 })).indexOf(n);
   assert(at([...es, w('Queen', 5), w('Panchayat', 5)], 'Zindagi Na Milegi Dobara') < at(es, 'Zindagi Na Milegi Dobara') - 20);
 });
+test('genre shares add up, follow the stars, and drop what is disliked', () => {
+  const G = { Crime: ['crime'], Romance: ['romance'], Comedy: ['comedy'], Drama: ['drama'], Thriller: ['thriller'] };
+  const r = E.lean(TITLES, [w('Breaking Bad', 5), w('Mindhunter', 4), w('Bridgerton', 1), w('Nobody Wants This', 2), { titleId: id('Veep'), status: 'next' }], G);
+  assert(Math.abs(r.reduce((n, x) => n + x.share, 0) - 1) < 1e-9);
+  assert(!r.some(x => ['Romance', 'Comedy'].includes(x.name))); assert(['Crime', 'Thriller'].includes(r[0].name), JSON.stringify(r));
+  assert.deepEqual(E.lean(TITLES, [], G), []); assert.deepEqual(E.lean(TITLES, [w('Veep', 1)], G), []);
+});

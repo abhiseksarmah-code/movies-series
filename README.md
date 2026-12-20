@@ -6,6 +6,7 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 - 15 picks a page, with dropdowns for type, genre, language and platform.
 - **Watch Together** picks movies neither of you has seen: it leans on what both rate highly and drops what either would dislike.
 - Picks run from highest match to lowest, with the match shown on each ticket, and re-sort with every rating. **Sort** can switch to latest releases, year or oldest first.
+- A pie chart at the bottom of each tab shows which genres that person leans towards, from their ratings. Watch Together shows both.
 - **Seen it** asks for a rating out of 5. That marks the title as watched and re-sorts that person's picks. The two tabs learn separately.
 - **Watch next** saves a title. Later the page asks "Did you watch it?" (after 3 hours for a movie, 2 days for a series).
 - In the Claude version, **Find new picks with Claude** adds titles that are not on the list, and **Check ratings** looks up one title.
