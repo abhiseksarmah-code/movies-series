@@ -2,6 +2,8 @@
 // Titles added later are looked up the same way by findCover().
 (function (root) {
   const COVERS = {
+    'arcane-2021': 'https://static.tvmaze.com/uploads/images/medium_portrait/536/1340287.jpg',
+    'glass-onion-2022': 'https://upload.wikimedia.org/wikipedia/en/6/62/Glass_Onion_poster.jpg',
     'dark-2017': 'https://static.tvmaze.com/uploads/images/medium_portrait/504/1262352.jpg',
     'breaking-bad-2008': 'https://static.tvmaze.com/uploads/images/medium_portrait/501/1253519.jpg',
     'better-call-saul-2015': 'https://static.tvmaze.com/uploads/images/medium_portrait/501/1253515.jpg',
