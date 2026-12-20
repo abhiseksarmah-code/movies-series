@@ -49,3 +49,20 @@ test('genre filter takes any chosen genre and combines with the service filter',
   assert(r.length > 5 && r.every(x => x.title.tags.some(t => t === 'horror' || t === 'romance') && x.title.where.includes('Netflix')));
   assert(r.some(x => x.title.tags.includes('horror')) && r.some(x => x.title.tags.includes('romance')));
 });
+test('together leaves out what either has seen or refused, and keeps what both would like', () => {
+  const a = [w('Breaking Bad', 5), w('Mindhunter', 5), w('Bridgerton', 1)], b = [w('Derry Girls', 5), w('The Family Man', 5), { titleId: id('Dark'), status: 'skip' }, { titleId: id('Farzi'), status: 'next' }];
+  const r = E.together(TITLES, [a, b], { limit: 200 }), n = names(r);
+  for (const x of ['Breaking Bad', 'Derry Girls', 'Dark']) assert(!n.includes(x));
+  assert(n.includes('Farzi')); assert(!names(E.together(TITLES, [[...a, { titleId: id('Farzi'), status: 'next' }], b], { limit: 200 })).includes('Farzi'));
+  assert(n.slice(0, 15).filter(x => TITLES.find(t => t.title === x).tags.includes('romance')).length <= 3, n.slice(0, 15).join());
+  assert.equal(r[0].becauses.length, 2);
+});
+test('a strong dislike by one person sinks a title for both', () => {
+  const likes = [w('Crash Landing on You', 5), w('One Day', 5), w('Nobody Wants This', 5)], hates = [w('Crash Landing on You', 1), w('One Day', 1), w('Breaking Bad', 5)];
+  const at = ls => names(E.together(TITLES, ls, { limit: 200 })).indexOf('Outlander');
+  assert(at([likes, hates]) > at([likes, likes]) + 10);
+});
+test('language filter', () => {
+  const r = E.recommend(TITLES, [w('Dark', 5)], { lang: 'Korean', genres: ['romance'], limit: 50 });
+  assert(r.length >= 2 && r.every(x => x.title.lang === 'Korean' && x.title.tags.includes('romance')));
+});

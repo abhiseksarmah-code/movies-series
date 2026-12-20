@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -34,9 +35,17 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        updater = new Updater(this, version -> {
-            newVersion = version;
-            showUpdate();
+        updater = new Updater(this, new Updater.Ready() {
+            @Override
+            public void show(String version) {
+                newVersion = version;
+                showUpdate();
+            }
+
+            @Override
+            public void nothing(boolean checked) {
+                web.evaluateJavascript("window.ttNoUpdate && ttNoUpdate(" + checked + ")", null);
+            }
         });
         web.addJavascriptInterface(new Bridge(), "TwoTicketsApp");
         web.setWebViewClient(new WebViewClient() {
@@ -97,6 +106,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             return "1." + updater.installed();
+        }
+
+        /** The page's background as "r,g,b", so the system bars match the chosen tab. */
+        @JavascriptInterface
+        public void bar(String rgb) {
+            String[] c = rgb.split(",");
+            int colour = Color.rgb(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim()));
+            runOnUiThread(() -> {
+                getWindow().setStatusBarColor(colour);
+                getWindow().setNavigationBarColor(colour);
+            });
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            runOnUiThread(() -> updater.check(true));
         }
 
         @JavascriptInterface

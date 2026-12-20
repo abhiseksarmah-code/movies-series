@@ -31,6 +31,9 @@ final class Updater {
 
     interface Ready {
         void show(String version);
+
+        /** The person asked, and there is nothing newer, or the check did not get through. */
+        void nothing(boolean checked);
     }
 
     private final Activity app;
@@ -45,15 +48,16 @@ final class Updater {
         this.ready = ready;
     }
 
-    void check() {
+    void check(boolean asked) {
         long now = SystemClock.elapsedRealtime();
-        if (busy || apk != null || now - lastCheck < EVERY) return;
+        if (busy || !asked && (apk != null || now - lastCheck < EVERY)) return;
         busy = true;
         lastCheck = now;
         new Thread(() -> {
             try {
-                find();
+                if (!find() && asked) app.runOnUiThread(() -> ready.nothing(true));
             } catch (Exception e) {
+                if (asked) app.runOnUiThread(() -> ready.nothing(false));
                 lastCheck = -EVERY; // no connection, or GitHub did not answer: try again next time the app opens
                 Log.w("TwoTickets", "Update check: " + e);
             }
@@ -62,7 +66,7 @@ final class Updater {
     }
 
     // Uses the release page's own links: GitHub's API allows few calls per address, and mobile networks share addresses.
-    private void find() throws IOException {
+    private boolean find() throws IOException {
         HttpURLConnection c = open(RELEASES + "latest");
         c.setInstanceFollowRedirects(false);
         String to = c.getHeaderField("Location"); // .../releases/tag/v1.12
@@ -70,7 +74,7 @@ final class Updater {
         if (to == null || !to.contains("/tag/v")) throw new IOException("no release found");
         String version = to.substring(to.lastIndexOf("/v") + 2);
         int code = Integer.parseInt(version.substring(version.lastIndexOf('.') + 1)); // 1.12 is build 12
-        if (code <= installed()) return;
+        if (code <= installed()) return false;
         File out = new File(app.getCacheDir(), "update.apk");
         c = open(RELEASES + "download/v" + version + "/TwoTickets.apk");
         try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(out)) {
@@ -83,6 +87,7 @@ final class Updater {
         if (p == null || !p.packageName.equals(app.getPackageName()) || p.versionCode != code) throw new IOException("the download is damaged");
         apk = out;
         app.runOnUiThread(() -> ready.show(version));
+        return true;
     }
 
     long installed() {
@@ -110,7 +115,7 @@ final class Updater {
             waitingForPermission = false;
             if (app.getPackageManager().canRequestPackageInstalls()) commit();
         }
-        check();
+        check(false);
     }
 
     /** Leaving the app is the moment to update without interrupting, if Android lets this app do so without asking. */

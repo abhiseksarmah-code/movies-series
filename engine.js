@@ -48,45 +48,60 @@
     return { w, seeds, taste, rated: entries.filter(e => e.status === 'watched' && e.stars).length };
   }
 
-  // Any of the chosen genres, and any of the chosen services.
-  const matches = (t, { genres, services }) => (!genres?.length || t.tags.some(x => genres.includes(x)))
+  // Any of the chosen genres, any of the chosen services, and the chosen language.
+  const matches = (t, { genres, services, lang }) => (!lang || t.lang === lang) && (!genres?.length || t.tags.some(x => genres.includes(x)))
     && (!services?.length || t.where.some(x => services.includes(x)));
 
-  function recommend(titles, entries, opts = {}) {
-    const m = learn(titles, entries), done = new Set(entries.map(e => e.titleId));
+  // How well a title fits one person, and which of their ratings says so.
+  function scorer(titles, entries) {
+    const m = learn(titles, entries);
     // The fewer ratings there are, the more the reviews count.
     const trust = m.seeds.length / (m.seeds.length + 2);
-    let pool = titles.filter(t => !done.has(t.id) && (!opts.type || t.type === opts.type)
-      && matches(t, opts))
-      .map(t => {
-        const v = vec(t, m.w), fit = dot(v, m.taste);
-        let near = 0, because = null;
-        m.seeds.forEach(s => {
-          const k = dot(v, s.v) * s.p;
-          if (s.p >= 0.6 && k > near) { near = k; because = s; }
-        });
-        const worst = Math.min(0, ...m.seeds.map(s => dot(v, s.v) * s.p));
-        const score = trust * (0.55 * fit + 0.45 * near + 0.35 * worst) + (1 - 0.6 * trust) * 0.5 * quality(t)
-          + (opts.boost?.(t) || 0);
-        return { t, v, score, fit, because: because && near > 0.12 ? because : null };
-      }).sort((a, b) => b.score - a.score || a.t.title.localeCompare(b.t.title));
-    // Pick one at a time, marking down titles too close to what is already on the list.
-    const out = [], limit = opts.limit || 13;
+    return t => {
+      const v = vec(t, m.w), fit = dot(v, m.taste);
+      let near = 0, because = null, worst = 0;
+      m.seeds.forEach(s => {
+        const k = dot(v, s.v) * s.p;
+        if (s.p >= 0.6 && k > near) { near = k; because = s; }
+        if (k < worst) worst = k;
+      });
+      const score = trust * (0.55 * fit + 0.45 * near + 0.35 * worst) + (1 - 0.6 * trust) * 0.5 * quality(t);
+      return { t, v, score, because: because && near > 0.12 ? { title: because.t.title, stars: because.e.stars } : null };
+    };
+  }
+  // Pick one at a time, marking down titles too close to what is already on the list.
+  function spread(pool, limit) {
+    const out = [];
+    pool.sort((a, b) => b.score - a.score || a.t.title.localeCompare(b.t.title));
     while (out.length < limit && pool.length) {
       let best = 0, bestScore = -Infinity;
       pool.slice(0, 30).forEach((c, i) => {
-        const same = out.length ? Math.max(...out.slice(-12).map(o => dot(c.v, o.v))) : 0;
-        const s = c.score - 0.22 * same;
+        const same = out.length ? Math.max(...out.slice(-12).map(o => dot(c.v, o.v))) : 0, s = c.score - 0.22 * same;
         if (s > bestScore) { bestScore = s; best = i; }
       });
       out.push(pool.splice(best, 1)[0]);
     }
-    return out.map(({ t, score, because }) => ({
-      title: t, score, because: because && {
-        title: because.t.title, stars: because.e.stars,
-        shared: (t.tags || []).filter(x => because.t.tags.includes(x)).sort((a, b) => (m.taste[b] || 0) - (m.taste[a] || 0)).slice(0, 3)
-      }
-    }));
+    return out;
+  }
+  const allowed = opts => t => (!opts.type || t.type === opts.type) && matches(t, opts);
+
+  function recommend(titles, entries, opts = {}) {
+    const done = new Set(entries.map(e => e.titleId)), score = scorer(titles, entries);
+    const pool = titles.filter(t => !done.has(t.id)).filter(allowed(opts)).map(t => { const r = score(t); r.score += opts.boost?.(t) || 0; return r; });
+    return spread(pool, opts.limit || 13).map(({ t, score, because }) => ({ title: t, score, because }));
+  }
+
+  // For two people: half the average of their scores, half the lower one, so a title one of them would dislike drops.
+  // Anything either has watched or turned down is left out. A title one of them already saved gets a push.
+  function together(titles, lists, opts = {}) {
+    const out = new Set(), saved = new Map(), scores = lists.map(es => scorer(titles, es));
+    lists.forEach(es => es.forEach(e => e.status === 'next' ? saved.set(e.titleId, (saved.get(e.titleId) || 0) + 1) : out.add(e.titleId)));
+    saved.forEach((n, id) => { if (n === lists.length) out.add(id); }); // both saved it: it is already on the list of what to watch
+    const pool = titles.filter(t => !out.has(t.id)).filter(allowed(opts)).map(t => {
+      const r = scores.map(f => f(t)), s = r.map(x => x.score);
+      return { t, v: r[0].v, score: 0.5 * s.reduce((a, b) => a + b) / s.length + 0.5 * Math.min(...s) + (saved.has(t.id) ? 0.1 : 0), becauses: r.map(x => x.because) };
+    });
+    return spread(pool, opts.limit || 13).map(({ t, score, becauses }) => ({ title: t, score, becauses }));
   }
 
   // The tags pulling hardest in each direction, for the "what it has learned" panel.
@@ -103,6 +118,6 @@
   const ASK_AFTER = { movie: 3 * 3600e3, series: 48 * 3600e3 };
   const toAsk = (entries, now) => entries.filter(e => (e.status === 'next' && e.askAt && e.askAt <= now) || (e.status === 'watched' && !e.stars));
 
-  const api = { recommend, matches, tasteSummary, toAsk, ASK_AFTER, quality };
+  const api = { recommend, together, matches, tasteSummary, toAsk, ASK_AFTER, quality };
   if (typeof module !== 'undefined') module.exports = api; else root.TT_ENGINE = api;
 })(this);

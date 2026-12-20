@@ -3,7 +3,8 @@
 Movie and series picks for two people, with a tab each for **Abhi** and **Atrayee**.
 
 - Every pick shows its cover, where to stream it in the UAE, its IMDb rating and its Rotten Tomatoes score.
-- 15 picks a page, with dropdowns for type, genre and platform.
+- 15 picks a page, with dropdowns for type, genre, language and platform.
+- **Watch Together** picks for both: it leans on what both rate highly and drops what either would dislike or has seen.
 - **Seen it** asks for a rating out of 5. That marks the title as watched and re-sorts that person's picks. The two tabs learn separately.
 - **Watch next** saves a title. Later the page asks "Did you watch it?" (after 3 hours for a movie, 2 days for a series).
 - In the Claude version, **Find new picks with Claude** adds titles that are not on the list, and **Check ratings** looks up one title.
@@ -33,13 +34,13 @@ The Claude version cannot show covers, because its page blocks pictures from oth
 `ratings.json` in this repository holds everybody's ratings, so **anyone who can see the repository can read them**.
 
 - The Android app loads it every time it opens, so a new install starts with both people's ratings.
-- With a GitHub key added under **Sync**, the app also saves each new rating to it within seconds. Without one, new ratings stay on that phone. Use a fine-grained key limited to this repository, with Contents: Read and write. It is stored on the phone only.
+- **Sync** at the top does the same on demand. With a GitHub key added in the Sync section, the app also saves each new rating to it within seconds. Without one, new ratings stay on that phone. Use a fine-grained key limited to this repository, with Contents: Read and write. It is stored on the phone only.
 - A scheduled Claude task runs every morning and copies changes both ways between `ratings.json` and the Claude version.
 
 ### Android app
 
 Download `TwoTickets.apk` from the latest entry under **Releases**. Every push to `main` that changes the app builds it, tries it on an emulator and adds a release.
-The app checks for a newer release when it opens and offers it. Android asks for permission the first time. After one update through the app, on Android 12 or newer, later ones install by themselves when you leave the app.
+The app checks for a newer release when it opens and offers it; **Check for updates** at the bottom asks right away. Android asks for permission the first time. After one update through the app, on Android 12 or newer, later ones install by themselves when you leave the app.
 It has no access to Claude, so a new title is added by picking its type and genre.
 `android/app/sideload.keystore` is public on purpose, so each build installs over the last. Install only APKs you built, and make a private key before publishing to a store.
 
