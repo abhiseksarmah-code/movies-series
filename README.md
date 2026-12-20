@@ -20,7 +20,7 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 | `engine.js` | The learning: turns ratings into tag weights and scores every unseen title |
 | `live.js` | The live search: every released movie and series on TMDB, with scores from OMDb |
 | `titles.js` | Starter list of 152 titles, used until a TMDB key is added |
-| `covers.js` | Addresses of the cover images, and the lookup for new titles. The pictures themselves are not in this repository |
+| `covers.js` | Addresses of the cover images, and the lookup for new titles. The pictures themselves are not in this repository: they load online, and when a network blocks one source the next is used |
 | `merge.js` | Combines copies of the ratings: the newer change to a title wins |
 | `ratings.json` | Both people's ratings |
 | `tools/sync.js` | Morning sync between `ratings.json` and the Claude version |

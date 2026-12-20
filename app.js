@@ -2,7 +2,7 @@
 // merge.js combines copies of the ratings, covers.js finds the pictures.
 (() => {
   const { TITLES, makeId } = TT_DATA, { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER } = TT_ENGINE;
-  const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover } = TT_COVERS, { PLATFORMS, LANGUAGES } = TT_LIVE;
+  const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover, servers } = TT_COVERS, { PLATFORMS, LANGUAGES } = TT_LIVE;
   const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both'], PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
   const GENRES = { Action: ['action'], Animation: ['animation'], Comedy: ['comedy'], Crime: ['crime'], Drama: ['drama'], Family: ['family'], Fantasy: ['fantasy'], History: ['history'], Horror: ['horror'], Music: ['music', 'musical'], Mystery: ['mystery'], Romance: ['romance'], 'Sci-fi': ['scifi'], Sport: ['sport'], Thriller: ['thriller'], War: ['war'] };
@@ -142,7 +142,7 @@
     const twin = t => names.get(nameKey(t))?.find(x => x.tmdb === t.tmdb || !x.year || !t.year || Math.abs(x.year - t.year) <= 1);
     const same = new Map(); // a live title that is already here under another id
     found2.forEach((t, id) => { if (all.has(id)) return; const x = twin(t); if (x) { same.set(id, x.id); all.set(x.id, { ...x, tmdb: t.tmdb, poster: t.poster, date: t.date, score: t.score, votes: t.votes }); } else all.set(id, t); });
-    facts.forEach((f, id) => { const t = all.get(id); if (t) all.set(id, { ...t, tmdb: f.tmdb, tt: f.tt, date: f.date || t.date, poster: f.poster || t.poster, about: t.live ? f.about || t.about : t.about, where: f.where, from: f.from,
+    facts.forEach((f, id) => { const t = all.get(id); if (t) all.set(id, { ...t, tmdb: f.tmdb, tt: f.tt, date: f.date || t.date, poster: f.poster || t.poster, art: f.art, about: t.live ? f.about || t.about : t.about, where: f.where, from: f.from,
       ...(f.scored ? { imdb: f.imdb ?? t.imdb, rt: f.rt ?? t.rt, imdbOk: f.imdb != null || t.imdbOk, rtOk: f.rt != null || t.rtOk } : {}), score: f.score || t.score }); });
     cat = { list: [...all.values()], all, same };
   }
@@ -247,7 +247,7 @@
   const asking = new Set();
   async function learnMore(t) {
     if (!keys().tmdb || asking.has(t.id)) return;
-    const f = facts.get(t.id); if (f && f.at > Date.now() - 7 * 864e5 && (f.scored || !keys().omdb || !f.tt)) return;
+    const f = facts.get(t.id); if (f && f.at > Date.now() - 7 * 864e5 && (f.tried || !keys().omdb || !f.tt)) return;
     asking.add(t.id);
     const d = await live.details(t).catch(() => null);
     if (d) {
@@ -261,30 +261,63 @@
   }
 
   /* ---------- covers ---------- */
-  const found = keep.get('tt-covers') || {}, broken = new Set(), queue = new Set();
+  const found = keep.get('tt-covers-2') || {}, broken = new Set(), queue = new Set(), tried = new Set();
+  const pics = servers(keep.get('tt-blocked') || {});
   let looking = false;
-  const coverOf = t => broken.has(t.id) ? null : t.poster || COVERS[t.id] || (found[t.id]?.url ?? null);
+  // Best picture first. A server that does not answer on this network is passed over.
+  const coverOf = t => pics.pick([t.poster, COVERS[t.id], t.art, found[t.id]?.url]);
   function cover(t) {
     if (!PICTURES) return '';
     const u = coverOf(t);
-    if (!u && !t.live && !broken.has(t.id) && !(found[t.id]?.at > Date.now() - 7 * 864e5)) { queue.add(t.id); lookNext(); }
+    if (!u && navigator.onLine && !tried.has(t.id) && !(found[t.id]?.at > Date.now() - 7 * 864e5)) { queue.add(t.id); lookNext(); }
+    if (u && !pics.proven(u)) { clearTimeout(cover.t); cover.t = setTimeout(slow, 7000); }
     return `<span class="cover" data-cover="${esc(t.id)}"><span>${esc(t.title)}</span>${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
   }
+  const redraw = el => { const t = titleOf(el.dataset.cover); if (t) el.outerHTML = cover(t); };
   async function lookNext() {
     if (looking || !queue.size) return;
     looking = true;
     const id = [...queue][0], t = titleOf(id); queue.delete(id);
     if (t) {
-      const url = await findCover(t, async u => { const r = await fetch(u); if (!r.ok) throw r.status; return r.json(); });
-      if (url || navigator.onLine) { found[id] = { url, at: Date.now() }; keep.set('tt-covers', found); }
-      if (url) document.querySelectorAll(`[data-cover="${id}"]`).forEach(el => { el.outerHTML = cover(t); });
+      tried.add(id);
+      try {
+        const url = await findCover(t, async u => { const r = await fetch(u); if (!r.ok) throw r.status; return r.json(); });
+        found[id] = { url, at: Date.now() }; keep.set('tt-covers-2', found);
+        if (url) document.querySelectorAll(`[data-cover="${CSS.escape(id)}"]`).forEach(el => { if (!el.querySelector('img')) redraw(el); });
+      } catch {} // asked again after Sync, or the next time the app opens
     }
     looking = false; lookNext();
   }
-  document.addEventListener('error', e => { // a picture that does not load leaves the title in its place
+  // A picture that does not load makes way for the next source. Once a server proves blocked, every cover from it moves on.
+  function gone(img) {
+    const u = img.src, blocked = pics.failed(u), el = img.closest('[data-cover]'); if (el) redraw(el);
+    if (blocked) {
+      keep.set('tt-blocked', pics.remember());
+      document.querySelectorAll('[data-cover] img').forEach(i => { if (pics.hostOf(i.src) === pics.hostOf(u) && !i.naturalWidth) redraw(i.closest('[data-cover]')); });
+    }
+    renderPics();
+  }
+  // The next page's covers, fetched while this one is being read.
+  const fetched = new Set();
+  function ahead() {
+    if (PICTURES && navigator.onLine) picks.slice((ui.page + 1) * PAGE, (ui.page + 2) * PAGE).forEach(r => {
+      const u = coverOf(titleOf(r.title.id) || r.title);
+      if (u && pics.proven(u) && !fetched.has(u)) { fetched.add(u); const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; }
+    });
+  }
+  // Some networks leave a blocked picture hanging without an error.
+  function slow() { if (navigator.onLine) [...document.querySelectorAll('[data-cover] img')].filter(i => !i.complete && !pics.proven(i.src)).forEach(i => { if (i.isConnected) gone(i); }); }
+  function retryCovers() { pics.retry(); broken.clear(); tried.clear(); keep.set('tt-blocked', {}); Object.keys(found).forEach(id => { if (!found[id].url) delete found[id]; }); if (ready) render(); }
+  const SERVERS = { 'image.tmdb.org': 'TMDB', 'upload.wikimedia.org': 'Wikipedia', 'static.tvmaze.com': 'TVmaze', 'm.media-amazon.com': 'IMDb' };
+  function renderPics() {
+    const l = pics.list(), names = f => l.filter(f).map(x => SERVERS[x.host] || x.host).join(', '), ok = names(x => x.ok), bad = names(x => x.blocked);
+    $('pics').textContent = [ok && `Covers are loading from ${ok}.`, bad && `${bad} pictures are not reaching this phone${ok ? ', so covers come from elsewhere' : ''}. Tap Sync to try again.`].filter(Boolean).join(' ');
+  }
+  document.addEventListener('load', e => { if (e.target.closest?.('[data-cover]')) { const first = !pics.proven(e.target.src); pics.loaded(e.target.src); if (first) { keep.set('tt-blocked', pics.remember()); renderPics(); } } }, true);
+  document.addEventListener('error', e => {
     if (e.target.dataset?.logo) { const n = e.target.dataset.logo; broken.add(n); document.querySelectorAll(`[data-logo="${n}"]`).forEach(x => x.replaceWith(n)); return; }
-    const el = e.target.closest?.('[data-cover]'); if (!el) return;
-    broken.add(el.dataset.cover); const t = titleOf(el.dataset.cover); if (t) el.outerHTML = cover(t);
+    if (e.target.tagName !== 'IMG' || !e.target.closest('[data-cover]')) return;
+    if (navigator.onLine) gone(e.target); else e.target.remove(); // offline: the title stands in, and the picture is asked for again later
   }, true);
 
   /* ---------- drawing ---------- */
@@ -346,7 +379,7 @@
     const pages = Math.max(1, Math.ceil(picks.length / PAGE)), growing = liveOn && x.more && !x.error; if (!growing) ui.page = Math.min(ui.page, pages - 1);
     const shown = picks.slice(ui.page * PAGE, (ui.page + 1) * PAGE).map(r => titleOf(r.title.id) || r.title);
     $('picks').innerHTML = shown.map(card).join('') || `<p class="dim">${growing ? 'Searching…' : 'Nothing matches. Try another filter.'}</p>`;
-    shown.forEach(learnMore); status();
+    shown.forEach(learnMore); status(); clearTimeout(ahead.t); ahead.t = setTimeout(ahead, 1500);
     if (liveOn && (!x.page || picks.length < (ui.page + 2) * PAGE)) setTimeout(explore);
     else if (liveOn && x.page && favourites().length) setTimeout(() => follow().then(render));
     $('sort').value = ui.sort; $('kind').value = ui.kind; $('kind').hidden = two;
@@ -522,6 +555,7 @@
   $('sync-top').onclick = async () => {
     if (state.busy) return;
     $('sync-top').disabled = true; $('sync-top').textContent = 'Syncing…';
+    retryCovers();
     await sync();
     $('sync-top').disabled = false; $('sync-top').textContent = 'Sync';
     const n = p => entriesOf(p).filter(e => e.stars).length;
@@ -656,5 +690,5 @@ Reply with only JSON shaped like ${SHAPE}, or null.`, opts())); } catch (e) { to
   hot?.ready ? hot.ready(boot) : boot(hot?.data);
   // Coming back is when "did you watch it?" matters, and when the other phone may have news.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); sync(); });
-  addEventListener('online', sync);
+  addEventListener('online', () => { retryCovers(); sync(); });
 })();

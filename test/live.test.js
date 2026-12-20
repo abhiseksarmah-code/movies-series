@@ -16,10 +16,10 @@ test('series genres TMDB lacks are found by keyword', async () => {
   await live.browse({ type: 'series', genre: 'romance', sort: 'popular', page: 1 }); assert.equal(asked.at(-1)[0].searchParams.get('with_keywords'), '9');
 });
 test('details give Indian streaming homes first, then another country, with both scores', async () => {
-  const film = p => ({ id: 1, imdb_id: 'tt1', overview: 'x', vote_average: 7, 'watch/providers': { results: p } }), omdb = { Response: 'True', imdbRating: '8.4', Ratings: [{ Source: 'Rotten Tomatoes', Value: '93%' }] };
+  const film = p => ({ id: 1, imdb_id: 'tt1', overview: 'x', vote_average: 7, 'watch/providers': { results: p } }), omdb = { Response: 'True', imdbRating: '8.4', Poster: 'https://m.media-amazon.com/images/M/a.jpg', Ratings: [{ Source: 'Rotten Tomatoes', Value: '93%' }] };
   let where = { IN: { flatrate: [{ provider_name: 'Hotstar' }, { provider_name: 'Amazon Prime Video with Ads' }] }, US: { flatrate: [{ provider_name: 'Hulu' }] } };
   const [, live] = make(u => u.host.includes('omdb') ? omdb : film(where)), t = { type: 'movie', tmdb: 1, title: 'A' };
-  let d = await live.details(t); assert.deepEqual([d.where, d.from, d.imdb, d.rt], [['JioHotstar', 'Prime Video'], '', 8.4, 93]);
+  let d = await live.details(t); assert.deepEqual([d.where, d.from, d.imdb, d.rt], [['JioHotstar', 'Prime Video'], '', 8.4, 93]);  assert.equal(d.art, 'https://m.media-amazon.com/images/M/a.jpg');
   where = { US: where.US }; d = await live.details(t); assert.deepEqual([d.where, d.from], [['Hulu'], 'US']);
 });
 test('a long TMDB token goes in a header, never in the address', async () => {

@@ -176,12 +176,35 @@
       && near(+(p.title.match(/\((\d{4}) /)?.[1] || 0), t.year)).sort((a, b) => a.index - b.index);
     return https(best(pages, p => p.title.replace(/\s*\([^)]*\)$/, ''), t)?.thumbnail.source.split('?')[0]);
   }
+  // null means nobody has one. Throws when somebody did not answer, so the question can be asked again.
   async function findCover(t, get) {
+    let failed = null;
     for (const source of t.type === 'movie' ? [wikipedia] : [tvmaze, wikipedia]) {
-      try { const u = await source(t, get); if (u) return u; } catch {}
+      try { const u = await source(t, get); if (u) return u; } catch (e) { failed = e || true; }
     }
+    if (failed) throw failed;
     return null;
   }
-  const api = { COVERS, findCover };
+
+  // Which picture servers work on this phone's network. Some networks block one of them, TMDB's above all,
+  // while everything else works. Two pictures in a row that fail, with none that loaded, count as blocked.
+  const hostOf = u => { try { return new URL(u).hostname; } catch { return ''; } };
+  function servers(down = {}, now = Date.now) {
+    const bad = new Set(), hosts = new Map();
+    const at = h => { if (!hosts.has(h)) hosts.set(h, { ok: 0, bad: down[h] > now() - 864e5 ? 2 : 0 }); return hosts.get(h); };
+    const blocked = h => { const x = at(h); return !x.ok && x.bad >= 2; };
+    return {
+      blocked, hostOf,
+      pick: urls => urls.find(u => u && !bad.has(u) && !blocked(hostOf(u))) || null,
+      proven: u => at(hostOf(u)).ok > 0,
+      loaded(u) { at(hostOf(u)).ok++; },
+      failed(u) { const h = hostOf(u), was = blocked(h); if (!bad.has(u)) { bad.add(u); at(h).bad++; } return !was && blocked(h); }, // true when this one shows the server is blocked
+      retry() { bad.clear(); hosts.clear(); down = {}; },
+      // Remembered for a day, but only when another server worked, so a lost connection is not taken for a block.
+      remember: () => [...hosts.values()].some(x => x.ok) ? Object.fromEntries([...hosts].filter(([h]) => blocked(h)).map(([h]) => [h, down[h] > now() - 864e5 ? down[h] : now()])) : down,
+      list: () => [...hosts.keys()].map(h => ({ host: h, ok: at(h).ok, blocked: blocked(h) })).filter(x => x.ok || x.blocked)
+    };
+  }
+  const api = { COVERS, findCover, servers };
   if (typeof module !== 'undefined') module.exports = api; else root.TT_COVERS = api;
 })(this);

@@ -94,7 +94,9 @@
       if (imdb) out.tt = imdb;
       if (imdb && key) {
         const o = await get(`https://www.omdbapi.com/?i=${encodeURIComponent(imdb)}&apikey=${encodeURIComponent(key)}`).catch(() => null);
+        if (o) out.tried = true;
         if (o?.Response === 'True') {
+          out.art = /^https:\/\/[a-z-]+\.media-(amazon|imdb)\.com\//.test(o.Poster) ? o.Poster : null; // a second cover, for networks that block TMDB's pictures
           out.imdb = parseFloat(o.imdbRating) || null; out.scored = true;
           out.rt = parseInt((o.Ratings || []).find(r => r.Source === 'Rotten Tomatoes')?.Value, 10) || null;
         }
