@@ -13,7 +13,7 @@ watched() { screen | grep -oE 'ratings \([0-9]+\)' | head -1 | grep -oE '[0-9]+'
 adb uninstall com.abhisek.twotickets >/dev/null 2>&1 || true
 adb install TwoTickets.apk
 start
-waitfor 'Box Office'
+waitfor 'for Abhisek'
 waitfor 'ratings (' ; sleep 8       # the packed ratings are in, and the ones on GitHub have arrived
 adb exec-out screencap -p > shots/1-start.png
 before=$(watched)
