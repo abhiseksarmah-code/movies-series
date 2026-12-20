@@ -17,6 +17,8 @@ waitfor 'for Abhisek'
 waitfor 'ratings (' ; sleep 8       # the packed ratings are in, and the ones on GitHub have arrived
 adb exec-out screencap -p > shots/1-start.png
 before=$(watched)
+size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); w=${size%x*}; h=${size#*x}
+adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 2)) 600; sleep 2   # bring the first ticket well onto the screen
 tap 'Seen it'
 waitfor 'How was'
 adb exec-out screencap -p > shots/2-rate.png

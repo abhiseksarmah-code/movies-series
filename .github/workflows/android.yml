@@ -39,6 +39,7 @@ jobs:
           api-level: 34
           target: default # no Google services: they update themselves after start-up, and Android then closes the app being tested
           arch: x86_64
+          profile: pixel_6
           disable-animations: true
           script: bash test/android-smoke.sh || (echo 'Trying once more' && bash test/android-smoke.sh)
       - if: always()
