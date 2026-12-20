@@ -19,10 +19,7 @@ waitfor 'Breaking Bad is marked as watched, 4 out of 5'
 adb exec-out screencap -p > shots/2-rated.png
 adb shell am force-stop com.abhisek.twotickets
 adb shell am start -W -n com.abhisek.twotickets/.MainActivity
-waitfor 'Stranger Things'
-after=$(screen)            # a rated title is no longer offered for rating
-echo "$after" | grep -q 'Stranger Things' || { echo 'could not read the screen'; exit 1; }
-if echo "$after" | grep -q 'Breaking Bad'; then echo 'the rating was lost'; echo "$after" | grep -o 'text="[^"]*Breaking[^"]*"'; exit 1; fi
+waitfor 'Because you gave Breaking Bad 4 out of 5'   # still remembered, and still shaping the picks
 adb exec-out screencap -p > shots/3-after-restart.png
 adb logcat -d | grep -E 'AndroidRuntime.*FATAL|chromium.*(Uncaught|ERROR:CONSOLE)' && { echo 'errors in the log'; exit 1; } || true
 echo 'App starts, saves a rating and keeps it after a restart.'
