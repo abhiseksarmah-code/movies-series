@@ -342,6 +342,15 @@
    "mod": 1797792794811,
    "stars": 4
   },
+  "abhi__tmdb-m-1400940": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1400940",
+   "title": "Clayface",
+   "status": "next",
+   "at": 1797797090098,
+   "mod": 1797797090098,
+   "askAt": 1797807890041
+  },
   "abhi__tmdb-m-1423191": {
    "person": "abhi",
    "titleId": "tmdb-m-1423191",
@@ -350,6 +359,15 @@
    "at": 1797796991374,
    "mod": 1797796991374,
    "stars": 2
+  },
+  "abhi__tmdb-m-1496696": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1496696",
+   "title": "Breeder",
+   "status": "next",
+   "at": 1797797087577,
+   "mod": 1797797087577,
+   "askAt": 1797807887522
   },
   "abhi__tmdb-m-218": {
    "person": "abhi",
@@ -762,6 +780,25 @@
    "at": 1797792794758,
    "tmdb": 1339713
   },
+  "tmdb-m-1400940": {
+   "title": "Clayface",
+   "year": 2026,
+   "type": "movie",
+   "lang": "English",
+   "about": "Matt Hagen's meteoric rise from Gotham street kid to Hollywood leading man is tragically cut short when a local crime boss's actions leave him horribly disfigur",
+   "tags": [
+    "horror",
+    "thriller",
+    "scifi"
+   ],
+   "imdb": 7.4,
+   "rt": 77,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1797797090041,
+   "tmdb": 1400940
+  },
   "tmdb-m-1423191": {
    "title": "Resident Evil",
    "year": 2026,
@@ -780,6 +817,24 @@
    "rtOk": true,
    "at": 1797796991330,
    "tmdb": 1423191
+  },
+  "tmdb-m-1496696": {
+   "title": "Breeder",
+   "year": 2026,
+   "type": "movie",
+   "lang": "English",
+   "about": "An eccentric poodle breeder lures a broke college student to her remote ranch with a promise of research funding. But, as he soon learns, there’s a catch.",
+   "tags": [
+    "horror",
+    "thriller"
+   ],
+   "imdb": null,
+   "rt": 90,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": true,
+   "at": 1797797087522,
+   "tmdb": 1496696
   },
   "tmdb-m-218": {
    "title": "The Terminator",
