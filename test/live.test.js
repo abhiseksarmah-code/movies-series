@@ -26,3 +26,10 @@ test('a long TMDB token goes in a header, never in the address', async () => {
   const [asked, live] = make(() => ({}), { tmdb: 'x'.repeat(200) }); await live.test();
   assert(!asked[0][0].href.includes('xxx')); assert(asked[0][1].headers.Authorization.endsWith('xxx'));
 });
+test('sorting by date asks for it, and one year can be asked for alone', async () => {
+  const [asked, live] = make(() => ({ results: [], total_pages: 1 }));
+  await live.browse({ type: 'movie', sort: 'new', page: 1 }); await live.browse({ type: 'series', sort: 'old', page: 1 }); await live.browse({ type: 'series', sort: 'best', page: 1, inYear: 2025 });
+  const q = asked.map(a => a[0].searchParams);
+  assert.equal(q[0].get('sort_by'), 'primary_release_date.desc'); assert.equal(q[0].get('primary_release_date.lte'), '2026-12-20'); assert(+q[0].get('vote_count.gte') <= 10);
+  assert.equal(q[1].get('sort_by'), 'first_air_date.asc'); assert.equal(q[2].get('first_air_date_year'), '2025');
+});

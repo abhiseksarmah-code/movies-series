@@ -10,8 +10,9 @@
   const GENRE = new Set(['action', 'animation', 'comedy', 'crime', 'drama', 'family', 'fantasy', 'history', 'horror', 'music', 'mystery', 'romance', 'scifi', 'sport', 'thriller', 'war', 'documentary', 'western', 'reality', 'politics', 'talk']);
   const coarse = t => ({ ...t, tags: (t.tags || []).filter(x => GENRE.has(x)) });
 
+  // The type counts for next to nothing: rating more series than movies is not the same as preferring them.
   const feats = t => [...new Set(t.tags || [])].map(x => [x, 1])
-    .concat(t.lang ? [['lang:' + t.lang, 0.6]] : [], [['type:' + t.type, 0.35]]);
+    .concat(t.lang ? [['lang:' + t.lang, 0.6]] : [], [['type:' + t.type, 0.05]]);
 
   function idf(titles) {
     const n = {};
@@ -80,26 +81,16 @@
       return { t, v, score, because: because && near > 0.12 ? { title: because.t.title, stars: because.e.stars } : null };
     };
   }
-  // Pick one at a time, marking down titles too close to what is already on the list.
-  function spread(pool, limit) {
-    const out = [];
-    pool.sort((a, b) => b.score - a.score || a.t.title.localeCompare(b.t.title));
-    while (out.length < limit && pool.length) {
-      let best = 0, bestScore = -Infinity;
-      pool.slice(0, 24).forEach((c, i) => {
-        const same = out.length ? Math.max(...out.slice(-12).map(o => dot(c.v, o.v))) : 0, s = c.score - 0.22 * same;
-        if (s > bestScore) { bestScore = s; best = i; }
-      });
-      out.push(pool.splice(best, 1)[0]);
-    }
-    return out;
-  }
+  // Highest match first, whatever the type.
+  const byMatch = (pool, limit) => pool.sort((a, b) => b.score - a.score || a.t.title.localeCompare(b.t.title)).slice(0, limit);
+  // The same score as a percentage, so the number on a ticket always agrees with its place in the list.
+  const percent = score => Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp(-5 * (score - 0.36))))));
   const allowed = opts => t => (!opts.type || t.type === opts.type) && matches(t, opts);
 
   function recommend(titles, entries, opts = {}) {
     const done = new Set(entries.map(e => e.titleId)), score = scorer(titles, entries);
     const pool = titles.filter(t => !done.has(t.id)).filter(allowed(opts)).map(t => { const r = score(t); r.score += opts.boost?.(t) || 0; return r; });
-    return spread(pool, opts.limit || 13).map(({ t, score, because }) => ({ title: t, score, because }));
+    return byMatch(pool, opts.limit || 13).map(({ t, score, because }) => ({ title: t, score, match: percent(score), because }));
   }
 
   // For two people: half the average of their scores, half the lower one, so a title one of them would dislike drops.
@@ -112,7 +103,7 @@
       const r = scores.map(f => f(t)), s = r.map(x => x.score);
       return { t, v: r[0].v, score: (opts.boost?.(t) || 0) + 0.5 * s.reduce((a, b) => a + b) / s.length + 0.5 * Math.min(...s) + (saved.has(t.id) ? 0.1 : 0), becauses: r.map(x => x.because) };
     });
-    return spread(pool, opts.limit || 13).map(({ t, score, becauses }) => ({ title: t, score, becauses }));
+    return byMatch(pool, opts.limit || 13).map(({ t, score, becauses }) => ({ title: t, score, match: percent(score), becauses }));
   }
 
   // The tags pulling hardest in each direction, for the "what it has learned" panel.

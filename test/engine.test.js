@@ -66,3 +66,11 @@ test('language filter', () => {
   const r = E.recommend(TITLES, [w('Dark', 5)], { lang: 'Korean', genres: ['romance'], limit: 50 });
   assert(r.length >= 2 && r.every(x => x.title.lang === 'Korean' && x.title.tags.includes('romance')));
 });
+test('the list runs from highest match to lowest, and the percentage agrees with the order', () => {
+  for (const r of [E.recommend(TITLES, [w('Dark', 5), w('Ted Lasso', 2), w('Panchayat', 4)], { limit: 200 }), E.together(TITLES, [[w('Dark', 5)], [w('Queen', 5)]], { limit: 200 })])
+    r.forEach((x, i) => { if (i) { assert(r[i - 1].score >= x.score); assert(r[i - 1].match >= x.match); } assert(x.match > 0 && x.match < 100); });
+});
+test('a new rating moves the list', () => {
+  const es = [w('Dark', 5), w('Silo', 4), w('Severance', 5)], at = (l, n) => names(E.recommend(TITLES, l, { limit: 200 })).indexOf(n);
+  assert(at([...es, w('Queen', 5), w('Panchayat', 5)], 'Zindagi Na Milegi Dobara') < at(es, 'Zindagi Na Milegi Dobara') - 20);
+});

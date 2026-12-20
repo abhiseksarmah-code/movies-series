@@ -38,7 +38,7 @@
       const name = r.title || r.name, when = r.release_date || r.first_air_date;
       if (!name || !when || when > today() || r.adult) return null; // released titles only
       return {
-        id: `tmdb-${type === 'movie' ? 'm' : 's'}-${r.id}`, tmdb: r.id, title: name, year: year(when), type, lang: LANG[r.original_language] || '', about: r.overview || '', live: true,
+        id: `tmdb-${type === 'movie' ? 'm' : 's'}-${r.id}`, tmdb: r.id, title: name, year: year(when), date: when, type, lang: LANG[r.original_language] || '', about: r.overview || '', live: true,
         tags: [...new Set((r.genre_ids || (r.genres || []).map(g => g.id)).flatMap(g => TAG[g] || []))], score: r.vote_average || null, votes: r.vote_count || 0,
         poster: r.poster_path ? IMG + r.poster_path : null, imdb: null, rt: null, where: []
       };
@@ -61,10 +61,15 @@
       providers[type] ??= tmdb('/watch/providers/' + kind(type), { watch_region: COUNTRY }).then(r => r.results || []);
       return (await providers[type]).filter(p => service(p.provider_name) === name).map(p => p.provider_id).join('|');
     }
-    // One page of everything TMDB has for these filters. sort: 'popular' or 'best'.
-    async function browse({ type, genre, lang, platform: on, sort, page }) {
-      const code = CODE[lang], q = { page, include_adult: false, sort_by: sort === 'best' ? 'vote_average.desc' : 'popularity.desc', 'vote_count.gte': enough(code) * (sort === 'best' && !code ? 5 : 1), with_original_language: code };
-      q[type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte'] = today();
+    // One page of everything TMDB has for these filters.
+    // sort: 'popular', 'best', 'new' (latest release first) or 'old'. inYear keeps to one year.
+    async function browse({ type, genre, lang, platform: on, sort, page, inYear }) {
+      const day = type === 'movie' ? 'primary_release_date' : 'first_air_date';
+      const code = CODE[lang], q = { page, include_adult: false, sort_by: { best: 'vote_average.desc', new: day + '.desc', old: day + '.asc' }[sort] || 'popularity.desc',
+        // Something released last week has few votes, so the bar is low when sorting by date.
+        'vote_count.gte': sort === 'new' || inYear >= +today().slice(0, 4) - 1 ? (code && enough(code) <= 5 ? 2 : 10) : enough(code) * (sort === 'best' && !code ? 5 : 1), with_original_language: code };
+      q[day + '.lte'] = today();
+      if (inYear) q[type === 'movie' ? 'primary_release_year' : 'first_air_date_year'] = inYear;
       if (genre) {
         const g = (type === 'movie' ? MOVIE : SERIES)[genre];
         if (g) q.with_genres = g; else { const k = await keyword(genre); if (!k) return { titles: [], more: false }; q.with_keywords = k; }
@@ -84,7 +89,7 @@
       const names = c => [...new Set([...(all[c]?.flatrate || []), ...(all[c]?.free || []), ...(all[c]?.ads || [])].map(p => service(p.provider_name)))].slice(0, 3);
       let where = names(COUNTRY), from = '';
       if (!where.length) for (const c of ['US', 'GB', 'AE', ...Object.keys(all)]) if (names(c).length) { where = names(c); from = c; break; } // not in India: say where it is
-      const out = { tmdb: id, where, from, poster: d.poster_path ? IMG + d.poster_path : null, score: d.vote_average || null, about: d.overview || '', at: Date.now() };
+      const out = { tmdb: id, where, from, poster: d.poster_path ? IMG + d.poster_path : null, score: d.vote_average || null, date: d.release_date || d.first_air_date || '', about: d.overview || '', at: Date.now() };
       const imdb = d.imdb_id || d.external_ids?.imdb_id, key = keys().omdb;
       if (imdb) out.tt = imdb;
       if (imdb && key) {

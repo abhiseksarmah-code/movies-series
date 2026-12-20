@@ -6,6 +6,7 @@
   const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both'], PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
   const GENRES = { Action: ['action'], Animation: ['animation'], Comedy: ['comedy'], Crime: ['crime'], Drama: ['drama'], Family: ['family'], Fantasy: ['fantasy'], History: ['history'], Horror: ['horror'], Music: ['music', 'musical'], Mystery: ['mystery'], Romance: ['romance'], 'Sci-fi': ['scifi'], Sport: ['sport'], Thriller: ['thriller'], War: ['war'] };
+  const SORTS = { new: 'Latest release first', year: 'Newest year first, best match within it', old: 'Oldest first' };
   const REPO = 'abhiseksarmah-code/movies-series', FILE = 'ratings.json';
   const TAGS = [...new Set(TITLES.flatMap(t => t.tags))];
   const IN_APP = location.hostname === 'appassets.androidplatform.net'; // the Android app serves the page from here
@@ -16,7 +17,7 @@
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.3l-5.8 3.3 1.3-6.5L2.7 9.6l6.5-.8z"/></svg>';
   const keep = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-  const ui = { person: 'abhi', kind: '', genre: '', service: '', lang: '', page: 0, shuffle: 0, busy: {} };
+  const ui = { person: 'abhi', kind: '', genre: '', service: '', lang: '', sort: '', page: 0, shuffle: 0, busy: {} };
   const data = { entries: new Map(), titles: new Map(), checks: new Map() };
   let ready = false, store = null, sample = null, canSearch = false;
   try { const p = localStorage.getItem('tt-person'); if (TABS.includes(p)) ui.person = p; } catch {}
@@ -25,7 +26,7 @@
   function loadFilters() {
     const f = keep.get('tt-filters-' + ui.person) || {};
     ui.genre = f.genre ?? f.genres?.[0] ?? ''; ui.service = f.service ?? f.services?.[0] ?? ''; ui.kind = ui.person === 'both' ? 'movie' : f.kind || ''; // Watch Together is for movies
-    ui.lang = f.lang || ''; ui.page = 0;
+    ui.lang = f.lang || ''; ui.sort = SORTS[f.sort] ? f.sort : ''; ui.page = 0;
     if (!GENRES[ui.genre]) ui.genre = '';
   }
   loadFilters();
@@ -131,7 +132,7 @@
   // Everything known so far: the starter list, titles somebody added, and whatever the live search has brought in.
   let cat = null, rankDirty = true;
   const found2 = new Map(), facts = new Map(Object.entries(keep.get('tt-facts') || {}));
-  const stale = (reorder = true) => { cat = null; rankDirty = true; if (reorder && !ui.page) ui.order = null; };
+  const stale = (reorder = true) => { cat = null; rankDirty = true; if (reorder) ui.order = null; };
   const nameKey = t => t.type + ':' + t.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   function build() {
     const all = new Map(TITLES.map(t => [t.id, t])), names = new Map();
@@ -140,8 +141,8 @@
     all.forEach(t => { const k = nameKey(t); names.set(k, [...(names.get(k) || []), t]); });
     const twin = t => names.get(nameKey(t))?.find(x => x.tmdb === t.tmdb || !x.year || !t.year || Math.abs(x.year - t.year) <= 1);
     const same = new Map(); // a live title that is already here under another id
-    found2.forEach((t, id) => { if (all.has(id)) return; const x = twin(t); if (x) { same.set(id, x.id); all.set(x.id, { ...x, tmdb: t.tmdb, poster: t.poster, score: t.score, votes: t.votes }); } else all.set(id, t); });
-    facts.forEach((f, id) => { const t = all.get(id); if (t) all.set(id, { ...t, tmdb: f.tmdb, tt: f.tt, poster: f.poster || t.poster, about: t.live ? f.about || t.about : t.about, where: f.where, from: f.from,
+    found2.forEach((t, id) => { if (all.has(id)) return; const x = twin(t); if (x) { same.set(id, x.id); all.set(x.id, { ...x, tmdb: t.tmdb, poster: t.poster, date: t.date, score: t.score, votes: t.votes }); } else all.set(id, t); });
+    facts.forEach((f, id) => { const t = all.get(id); if (t) all.set(id, { ...t, tmdb: f.tmdb, tt: f.tt, date: f.date || t.date, poster: f.poster || t.poster, about: t.live ? f.about || t.about : t.about, where: f.where, from: f.from,
       ...(f.scored ? { imdb: f.imdb ?? t.imdb, rt: f.rt ?? t.rt, imdbOk: f.imdb != null || t.imdbOk, rtOk: f.rt != null || t.rtOk } : {}), score: f.score || t.score }); });
     cat = { list: [...all.values()], all, same };
   }
@@ -153,17 +154,15 @@
   const titleOf = id => world().all.get(id);
   const filters = () => ({ genres: GENRES[ui.genre] || [], services: ui.service ? [ui.service] : [], lang: ui.lang });
 
-  // The whole ranked list. With movies and series mixed, each page gets a share of both.
+  // The whole list, highest match first.
   function ranked(list) {
-    const opts = { ...filters(), limit: 999, boost: t => (t.foundFor === ui.person ? 0.12 : 0) + Math.min(0.32, 0.14 * who().reduce((n, p) => n + (liked[p].get(t.id) || 0), 0) / who().length) };
-    const get = type => both() ? together(list, who().map(entriesOf), { ...opts, type }) : recommend(list, entriesOf(ui.person), { ...opts, type });
-    if (ui.kind) return get(ui.kind);
-    const s = get('series'), m = get('movie'), out = [];
-    while (s.length || m.length) {
-      const a = s.splice(0, Math.max(8, PAGE - m.length)), b = m.splice(0, PAGE - a.length);
-      out.push(...[...a, ...b].sort((x, y) => y.score - x.score));
-    }
-    return out;
+    const opts = { ...filters(), type: ui.kind, limit: 2000, boost: t => (t.foundFor === ui.person ? 0.12 : 0) + Math.min(0.32, 0.14 * who().reduce((n, p) => n + (liked[p].get(t.id) || 0), 0) / who().length) };
+    const r = both() ? together(list, who().map(entriesOf), opts) : recommend(list, entriesOf(ui.person), opts);
+    const when = x => x.title.date || (x.title.year || 0) + '-00', by = (a, b) => a < b ? -1 : a > b ? 1 : 0; // sorting is stable, so equal dates stay in match order
+    if (ui.sort === 'new') r.sort((a, b) => by(when(b), when(a)));
+    if (ui.sort === 'old') r.sort((a, b) => by(when(a), when(b)));
+    if (ui.sort === 'year') r.sort((a, b) => (b.title.year || 0) - (a.title.year || 0));
+    return r;
   }
 
   /* ---------- the live search ---------- */
@@ -181,7 +180,7 @@
       }
     }
   });
-  const runKey = () => JSON.stringify([ui.person, ui.kind, ui.genre, ui.lang, ui.service]);
+  const runKey = () => JSON.stringify([ui.person, ui.kind, ui.genre, ui.lang, ui.service, ui.sort]);
   const run = () => { const k = runKey(); if (!runs.has(k)) runs.set(k, { page: 0, more: true, busy: false, total: 0 }); return runs.get(k); };
   function bring(titles, on) {
     for (const t of titles) { const old = found2.get(t.id); found2.set(t.id, { ...t, where: [...new Set([...(old?.where || []), ...(on ? [on] : [])])] }); }
@@ -206,27 +205,42 @@
   // Page after page of everything that fits the filters, as far as somebody cares to go.
   async function explore() {
     if (!keys().tmdb || !ready) return;
-    const x = run(), first = !x.page; if (x.busy || !x.more) return;
+    const x = run(); if (x.busy || !x.more) return;
     x.busy = true; x.error = ''; status();
-    const jobs = [], types = ui.kind ? [ui.kind] : ['movie', 'series'], tag = GENRES[ui.genre]?.[0], on = ui.service, lang = ui.lang, following = first ? follow() : null;
-    let more = false, total = 0;
-    for (const type of types) for (const sort of ['popular', 'best']) for (let n = 1; n <= 2; n++) jobs.push((async () => {
-      const b = await live.browse({ type, genre: tag, lang, platform: on, sort, page: x.page + n });
-      bring(b.titles, on); if (n === 2 && b.more) more = true; if (n === 1 && sort === 'popular') total += b.total || 0;
-    })());
-    const done = await Promise.allSettled(jobs), bad = done.find(d => d.status === 'rejected')?.reason;
-    await following;
-    x.busy = false;
-    if (done.every(d => d.status === 'rejected')) { x.error = [401, 403].includes(bad?.status) ? 'TMDB did not accept the key. Check it under Setup.' : 'Could not reach TMDB. Showing what is on this phone.'; }
-    else { x.page += 2; x.more = more; x.total = total || x.total; }
+    try { await search(x); } catch { x.error = 'The search stopped. Showing what is on this phone.'; } finally { x.busy = false; }
     stale(false);
-    if (first && !ui.page) ui.order = null;
     render();
+  }
+  async function search(x) {
+    const first = !x.page, people = who(), types = ui.kind ? [ui.kind] : ['movie', 'series'], on = ui.service, sort = ui.sort;
+    const want = { genre: GENRES[ui.genre]?.[0], lang: ui.lang, platform: on }, jobs = [], following = first ? follow() : null;
+    let more = false, total = 0;
+    const ask = (type, q) => jobs.push(live.browse({ type, ...want, ...q }).then(b => { bring(b.titles, on); return b; }));
+    if (sort === 'new' || sort === 'old') for (const type of types) for (let n = 1; n <= 3; n++) ask(type, { sort, page: x.page + n });
+    else if (sort === 'year') { // a year at a time, back from this one
+      x.year = (x.year || new Date().getFullYear() + 1) - 1;
+      for (const type of types) for (const by of ['popular', 'best']) ask(type, { sort: by, page: 1, inYear: x.year });
+    } else {
+      for (const type of types) for (const by of ['popular', 'best']) for (let n = 1; n <= 2; n++) ask(type, { sort: by, page: x.page + n });
+      // Their favourite genres and languages get a search of their own, so strong matches are not left for later pages.
+      if (first && !ui.genre && !ui.lang && !on) for (const p of people) {
+        const likes = tasteSummary(catalogue(), entriesOf(p), 8).likes.map(l => l.name).filter(l => LANGUAGES.includes(l) || Object.values(GENRES).some(g => g[0] === l)).slice(0, 4);
+        for (const l of likes) for (const type of types) ask(type, { sort: 'best', page: 1, ...(LANGUAGES.includes(l) ? { lang: l } : { genre: l }) });
+      }
+    }
+    const main = types.length * (sort === 'year' ? 2 : sort ? 3 : 4), done = await Promise.allSettled(jobs), bad = done.find(d => d.status === 'rejected')?.reason;
+    await following;
+    if (done.every(d => d.status === 'rejected')) { x.error = [401, 403].includes(bad?.status) ? 'TMDB did not accept the key. Check it under Setup.' : 'Could not reach TMDB. Showing what is on this phone.'; return; }
+    more = sort === 'year' ? x.year > 1920 : done.slice(0, main).some(d => d.value?.more);
+    total = types.reduce((n, type, i) => n + (done[i * main / types.length].value?.total || 0), 0);
+    x.page += sort && sort !== 'year' ? 3 : 2; x.more = more; if (sort !== 'year') x.total = total || x.total;
+    if (first && !ui.page) ui.order = null;
   }
   const ids = keep.get('tt-ids') || {};
   function status() {
     const x = run(), on = !!keys().tmdb;
-    $('live').hidden = !on; $('live').textContent = x.error || (x.busy && !x.page ? 'Searching every movie and series…' : x.total ? `Picking from ${x.total.toLocaleString('en')} matching titles.` : '');
+    const best = SORTS[ui.sort] || (match.size ? 'Best match first' : '');
+    $('live').textContent = x.error || (x.busy && !x.page ? 'Searching every movie and series…' : on && x.total ? `${best || 'Picked'} from ${x.total.toLocaleString('en')} titles.` : best && best + '.'); 
     $('setup').hidden = !IN_APP || on;
   }
   // Streaming home, scores and full description, fetched as tickets come into view and kept for a week.
@@ -276,7 +290,7 @@
   /* ---------- drawing ---------- */
   const stars = (id, title, on = 0) => `<span class="stars" role="group" aria-label="Your rating for ${esc(title)}">${[1, 2, 3, 4, 5].map(n =>
     `<button type="button" data-act="rate" data-id="${esc(id)}" data-n="${n}" class="${n <= on ? 'on' : ''}" aria-label="${n} out of 5" ${n === on ? 'aria-pressed="true"' : ''}>${STAR}</button>`).join('')}</span>`;
-  const meta = t => [t.year, t.type === 'movie' ? 'Movie' : 'Series', t.lang].filter(Boolean).join(' · ');
+  const meta = t => [['new', 'old'].includes(ui.sort) && t.date ? new Date(t.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : t.year, t.type === 'movie' ? 'Movie' : 'Series', t.lang].filter(Boolean).join(' · ');
   const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   // The two logos load from Wikimedia Commons. Where they cannot, the name stands in.
   const LOGOS = { IMDb: 'https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg', 'Rotten Tomatoes': 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Rotten_Tomatoes.svg' };
@@ -284,8 +298,9 @@
   const stub = t => `<div class="stub">${t.imdb == null ? score(t.score, '', 'TMDB') : score(t.imdb, '', 'IMDb')}${score(t.rt, '%', 'Rotten Tomatoes')}</div>`;
   const genres = t => Object.keys(GENRES).filter(g => GENRES[g].some(x => (t.tags || []).includes(x)));
   const where = t => t.where?.length ? esc(t.where.join(', ') + (t.from ? ` (${t.from})` : '')) : 'Streaming varies';
-  const card = t => `<article class="ticket" data-ticket="${esc(t.id)}">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" aria-hidden="true" tabindex="-1">${cover(t)}</button>` : ''}
-    <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3>${t.about ? `<p class="about">${esc(t.about)}</p>` : ''}<p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).slice(0, 3).join(', '))}</p><p class="on">${where(t)}</p>
+  const badge = t => match.has(t.id) ? `<span class="match">${match.get(t.id)}% match</span>` : '';
+  const card = t => `<article class="ticket" data-ticket="${esc(t.id)}">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" tabindex="-1" aria-label="About ${esc(t.title)}">${cover(t)}${badge(t)}</button>` : ''}
+    <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3>${t.about ? `<p class="about">${esc(t.about)}</p>` : ''}<p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).slice(0, 3).join(', '))}</p><p class="on">${where(t)}${PICTURES ? '' : badge(t)}</p>
     <p class="acts"><button class="btn go" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="btn" data-act="next" data-id="${esc(t.id)}">Watch next</button></p></div>${stub(t)}</article>`;
   const row = (t, end) => `<li><span><b>${esc(t.title)}</b><small>${esc(meta(t))}</small></span>${end}</li>`;
   const tagName = x => x === 'scifi' ? 'sci-fi' : x === 'spy' ? 'spies' : x;
@@ -297,7 +312,7 @@
     el.value = value;
   };
 
-  let picks = [], wasCold = null;
+  let picks = [], match = new Map(), wasCold = null;
   function render() {
     if (!ready) return;
     const hadFocus = $('panel').contains(document.activeElement), p = ui.person, list = catalogue(), byId = world().all;
@@ -321,9 +336,11 @@
       : thin.length ? `${thin[0]} has few ratings so far, so these lean on the other’s taste.` : 'Movies neither of you has seen, picked from both your ratings.';
     if (rankDirty || !picks.length) {
       picks = ranked(list); rankDirty = false;
-      // Titles that arrive while somebody is reading go to the end, so the page does not move under them.
-      if (ui.order) { const at = new Map(ui.order.map((id, i) => [id, i])); picks = picks.map((r, i) => [at.get(r.title.id) ?? 1e6 + i, r]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
+      // A new rating re-sorts everything. When the search merely brings in more titles, the pages already turned stay put
+      // and the rest is sorted by match.
+      if (ui.order) { const at = new Map(ui.order.slice(0, (ui.page + 1) * PAGE).map((id, i) => [id, i])); picks = picks.map((r, i) => [at.get(r.title.id) ?? 1e6 + i, r]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
       ui.order = picks.map(r => r.title.id);
+      match = new Map(two || rated.length >= 3 ? picks.map(r => [r.title.id, r.match]) : []); // a percentage means little before that
     }
     const x = run(), liveOn = !!keys().tmdb;
     const pages = Math.max(1, Math.ceil(picks.length / PAGE)), growing = liveOn && x.more && !x.error; if (!growing) ui.page = Math.min(ui.page, pages - 1);
@@ -332,7 +349,7 @@
     shown.forEach(learnMore); status();
     if (liveOn && (!x.page || picks.length < (ui.page + 2) * PAGE)) setTimeout(explore);
     else if (liveOn && x.page && favourites().length) setTimeout(() => follow().then(render));
-    $('kind').value = ui.kind; $('kind').hidden = two;
+    $('sort').value = ui.sort; $('kind').value = ui.kind; $('kind').hidden = two;
     options($('genre'), 'Genre', Object.keys(GENRES), ui.genre);
     options($('lang'), 'Language', (liveOn ? LANGUAGES : [...new Set(list.map(t => t.lang).filter(Boolean))]).slice().sort(), ui.lang);
     options($('service'), 'Platform', liveOn ? PLATFORMS : [...new Set([...SERVICES, ...TITLES.flatMap(t => t.where)])], ui.service);
@@ -396,7 +413,6 @@
   async function setEntry(id, edit, said, people = who()) {
     const t = titleOf(id), undoing = [];
     if (t?.live && !data.titles.has(id) && !await save(() => store.put('titles', id, { title: t.title, year: t.year, type: t.type, lang: t.lang, about: (t.about || '').slice(0, 160), tags: t.tags.slice(0, 8), imdb: t.imdb, rt: t.rt, where: [], imdbOk: !!t.imdbOk, rtOk: !!t.rtOk, tmdb: t.tmdb, at: Date.now() }))) return false;
-    if (!ui.page) ui.order = null;
     for (const p of people) {
       const k = keyOf(p, id), before = data.entries.get(k), patch = typeof edit === 'function' ? edit(before, p) : edit;
       if (!patch) continue;
@@ -447,7 +463,7 @@
     const by = { ArrowLeft: 2, ArrowRight: 1 }[e.key]; if (!by) return;
     pickPerson(TABS[(TABS.indexOf(ui.person) + by) % 3]); $('tab-' + ui.person).focus();
   });
-  for (const f of ['kind', 'genre', 'lang', 'service']) $(f).onchange = e => { ui[f] = e.target.value; ui.page = 0; ui.order = null; stale(); keep.set('tt-filters-' + ui.person, { kind: ui.kind, genre: ui.genre, lang: ui.lang, service: ui.service }); render(); };
+  for (const f of ['kind', 'genre', 'lang', 'service', 'sort']) $(f).onchange = e => { ui[f] = e.target.value; ui.page = 0; ui.order = null; stale(); keep.set('tt-filters-' + ui.person, { kind: ui.kind, genre: ui.genre, lang: ui.lang, service: ui.service, sort: ui.sort }); render(); };
   const turn = by => { ui.page += by; render(); $('picks-s').scrollIntoView(); };
   $('prev').onclick = () => turn(-1); $('next-page').onclick = () => turn(1);
   $('toast').lastChild.onclick = () => { $('toast').hidden = true; undo?.(); };
