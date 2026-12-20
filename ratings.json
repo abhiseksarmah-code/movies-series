@@ -441,6 +441,15 @@
    "mod": 1797793266202,
    "stars": 4
   },
+  "abhi__tmdb-s-60622": {
+   "person": "abhi",
+   "titleId": "tmdb-s-60622",
+   "title": "Fargo",
+   "status": "watched",
+   "at": 1797795808643,
+   "mod": 1797795808643,
+   "stars": 4
+  },
   "abhi__tmdb-s-62560": {
    "person": "abhi",
    "titleId": "tmdb-s-62560",
@@ -890,6 +899,24 @@
    "rtOk": false,
    "at": 1797793266153,
    "tmdb": 40008
+  },
+  "tmdb-s-60622": {
+   "title": "Fargo",
+   "year": 2014,
+   "type": "series",
+   "lang": "English",
+   "about": "A close-knit anthology series dealing with stories involving malice, violence and murder based in and around Minnesota.",
+   "tags": [
+    "crime",
+    "drama"
+   ],
+   "imdb": null,
+   "rt": null,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": false,
+   "at": 1797795808599,
+   "tmdb": 60622
   },
   "tmdb-s-62560": {
    "title": "Mr. Robot",
