@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two Tickets</title>
 <meta name="claude:search" content="Two Tickets is a movie and series recommender for a couple, with a blue tab for Abhi, a pink tab for Atrayee and a purple Watch Together tab with picks for both. Each person rates what they have watched out of 5, and the picks re-sort around those ratings. Every pick shows where it streams, its IMDb rating and its Rotten Tomatoes score. Small cinema-ticket cards with genre and platform dropdowns. Also: watchlist, what to watch, film tracker.">
+<link rel="preload" href="GlacialIndifference-Regular.otf" as="font" type="font/otf" crossorigin>
 <style>
+/* Signs the font lacks, such as · and →, come from the phone's own font. */
+@font-face{font-family:"Glacial Indifference";src:url(GlacialIndifference-Regular.otf) format("opentype");font-display:block}
 :root{color-scheme:light dark}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 /* Blue for Abhi, pink for Atrayee, and the purple they make together. */
 body{--c:#1d63c4;--page:#e8f1fd;--card:#fff;--ink:#16202e;--dim:#566274;--line:#bcd3f1;--text:#1a58ae;--star:#e09600}
@@ -16,7 +19,7 @@ body[data-person=both]{--c:#7146c8;--page:#f1ebfd;--ink:#211a30;--dim:#625877;--
 :root[data-theme=dark] body{--page:#0f1722;--card:#1b2838;--ink:#e8eef7;--dim:#a3b1c4;--line:#34496a;--text:#8fbcff;--star:#ffc042}
 :root[data-theme=dark] body[data-person=atrayee]{--page:#1f1017;--card:#351d28;--ink:#f9e8ee;--dim:#cba4b2;--line:#6a3449;--text:#ff9dc0}:root[data-theme=dark] body[data-person=both]{--page:#161022;--card:#281f3c;--ink:#eee8f9;--dim:#b4a8cc;--line:#4d3d72;--text:#c3a8ff}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0 auto;max-width:1040px;padding:0 16px 80px;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,sans-serif;overflow-x:clip}
+body{margin:0 auto;max-width:1040px;padding:0 16px 80px;background:var(--page);color:var(--ink);font:15px/1.45 "Glacial Indifference",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{font-size:16px;font-weight:600;line-height:1.3}ul{list-style:none}a{color:inherit;text-underline-offset:3px}
 button,input,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:40px;padding:6px 12px}input,select{font-size:16px;background:var(--card)}
 button{cursor:pointer}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid var(--text);outline-offset:1px}#panel:focus{outline:0}

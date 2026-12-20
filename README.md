@@ -60,3 +60,5 @@ Read in December 2026 from published lists by What's on Netflix, Rotten Tomatoes
 Some of those lists are older than others, and some scores are for one season.
 Ratings that were not looked up are named as approximate when you tap a title. Column 7 in `titles.js` records which is which.
 Streaming homes in the starter list mostly follow who makes or carries the title in India and were not checked one by one.
+
+The font is Glacial Indifference, copyright 2015 Alfredo Marco Pradil, under the [SIL Open Font License 1.1](https://scripts.sil.org/OFL); the full licence is inside the font file.

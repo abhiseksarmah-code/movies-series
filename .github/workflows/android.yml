@@ -2,7 +2,7 @@ name: Android app
 on:
   push:
     branches: [main]
-    paths: ['android/**', '*.html', '*.js', 'test/**', '.github/workflows/android.yml'] # not ratings.json: saving a rating is no new version
+    paths: ['android/**', '*.html', '*.js', '*.otf', 'test/**', '.github/workflows/android.yml'] # not ratings.json: saving a rating is no new version
   workflow_dispatch:
 permissions:
   contents: read

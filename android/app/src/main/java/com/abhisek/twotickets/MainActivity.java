@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
     private WebResourceResponse fromApp(String path) {
         try {
             String type = path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript"
-                    : path.endsWith(".json") ? "application/json" : "application/octet-stream";
+                    : path.endsWith(".json") ? "application/json" : path.endsWith(".otf") ? "font/otf" : "application/octet-stream";
             return new WebResourceResponse(type, type.startsWith("text") ? "utf-8" : null, getAssets().open(path.substring(1)));
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
