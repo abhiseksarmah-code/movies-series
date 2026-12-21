@@ -324,6 +324,15 @@
    "mod": 1797797017930,
    "askAt": 1797807817884
   },
+  "abhi__tmdb-m-1263337": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1263337",
+   "title": "Heart of the Beast",
+   "status": "watched",
+   "at": 1797823555494,
+   "mod": 1797823555494,
+   "stars": 4
+  },
   "abhi__tmdb-m-1272837": {
    "person": "abhi",
    "titleId": "tmdb-m-1272837",
@@ -742,6 +751,24 @@
    "rtOk": true,
    "at": 1797797017884,
    "tmdb": 1233413
+  },
+  "tmdb-m-1263337": {
+   "title": "Heart of the Beast",
+   "year": 2026,
+   "type": "movie",
+   "lang": "English",
+   "about": "After a harrowing plane crash, Special Forces officer James Belmont and his combat dog, Odin, find themselves stranded deep in the Alaskan wilderness. Together,",
+   "tags": [
+    "action",
+    "thriller"
+   ],
+   "imdb": 7.1,
+   "rt": 84,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1797823555448,
+   "tmdb": 1263337
   },
   "tmdb-m-1272837": {
    "title": "28 Years Later: The Bone Temple",
