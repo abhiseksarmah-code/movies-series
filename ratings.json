@@ -423,6 +423,15 @@
    "mod": 1797794290575,
    "stars": 4
   },
+  "abhi__tmdb-m-28740": {
+   "person": "abhi",
+   "titleId": "tmdb-m-28740",
+   "title": "Black Friday",
+   "status": "watched",
+   "at": 1798125858080,
+   "mod": 1798125858080,
+   "stars": 4
+  },
   "abhi__tmdb-m-423108": {
    "person": "abhi",
    "titleId": "tmdb-m-423108",
@@ -982,6 +991,24 @@
    "rtOk": true,
    "at": 1797794290531,
    "tmdb": 280
+  },
+  "tmdb-m-28740": {
+   "title": "Black Friday",
+   "year": 2004,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "Bombs tear through Bombay in 1993, wreaking havoc and polarising the citizens. With perpetrators at large, the state launches a massive man-hunt to unmask the p",
+   "tags": [
+    "crime",
+    "drama"
+   ],
+   "imdb": 8.4,
+   "rt": 90,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798125858032,
+   "tmdb": 28740
   },
   "tmdb-m-423108": {
    "title": "The Conjuring: The Devil Made Me Do It",
