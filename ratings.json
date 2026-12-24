@@ -557,6 +557,14 @@
    "mod": 1797792767566,
    "stars": 4
   },
+  "abhi__tmdb-m-496316": {
+   "person": "abhi",
+   "titleId": "tmdb-m-496316",
+   "title": "Baaghi 2",
+   "status": "skip",
+   "at": 1798134855851,
+   "mod": 1798134855851
+  },
   "abhi__tmdb-m-581361": {
    "person": "abhi",
    "titleId": "tmdb-m-581361",
@@ -1428,6 +1436,26 @@
    "rtOk": true,
    "at": 1797792767513,
    "tmdb": 49026
+  },
+  "tmdb-m-496316": {
+   "title": "Baaghi 2",
+   "year": 2018,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "Ronny, a battle-hardened soldier, learns of the disappearance of the daughter of his former lover. His intense investigation leads him to uncover a web of crime",
+   "tags": [
+    "action",
+    "crime",
+    "mystery",
+    "thriller"
+   ],
+   "imdb": 4.8,
+   "rt": 33,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798134855806,
+   "tmdb": 496316
   },
   "tmdb-m-581361": {
    "title": "Badla",
