@@ -351,6 +351,15 @@
    "mod": 1797792794811,
    "stars": 4
   },
+  "abhi__tmdb-m-1378537": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1378537",
+   "title": "Mirzapur: The Movie",
+   "status": "watched",
+   "at": 1798125950285,
+   "mod": 1798125950285,
+   "stars": 4
+  },
   "abhi__tmdb-m-1400940": {
    "person": "abhi",
    "titleId": "tmdb-m-1400940",
@@ -458,6 +467,15 @@
    "at": 1797792767566,
    "mod": 1797792767566,
    "stars": 4
+  },
+  "abhi__tmdb-m-581361": {
+   "person": "abhi",
+   "titleId": "tmdb-m-581361",
+   "title": "Badla",
+   "status": "watched",
+   "at": 1798125946755,
+   "mod": 1798125946755,
+   "stars": 3
   },
   "abhi__tmdb-m-597089": {
    "person": "abhi",
@@ -879,6 +897,25 @@
    "at": 1797792794758,
    "tmdb": 1339713
   },
+  "tmdb-m-1378537": {
+   "title": "Mirzapur: The Movie",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "Akhandanand Tripathi sits on the throne of Mirzapur. Munna Tripathi is heir apparent. Rati Shankar Shukla is the rival from Jaunpur. And, Guddu and Bablu are th",
+   "tags": [
+    "action",
+    "crime",
+    "thriller"
+   ],
+   "imdb": null,
+   "rt": null,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": false,
+   "at": 1798125950236,
+   "tmdb": 1378537
+  },
   "tmdb-m-1400940": {
    "title": "Clayface",
    "year": 2026,
@@ -1101,6 +1138,24 @@
    "rtOk": true,
    "at": 1797792767513,
    "tmdb": 49026
+  },
+  "tmdb-m-581361": {
+   "title": "Badla",
+   "year": 2019,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "A dynamic young entrepreneur finds herself locked in a hotel room with the corpse of her dead lover. She hires a prestigious lawyer to defend her and they work",
+   "tags": [
+    "crime",
+    "thriller"
+   ],
+   "imdb": 7.7,
+   "rt": 63,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798125946707,
+   "tmdb": 581361
   },
   "tmdb-m-597089": {
    "title": "Article 15",
