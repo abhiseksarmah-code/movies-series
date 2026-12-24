@@ -701,6 +701,15 @@
    "mod": 1797792496525,
    "stars": 4
   },
+  "abhi__tmdb-s-229403": {
+   "person": "abhi",
+   "titleId": "tmdb-s-229403",
+   "title": "Scam 2003: The Telgi Story",
+   "status": "watched",
+   "at": 1798134851210,
+   "mod": 1798134851210,
+   "stars": 4
+  },
   "abhi__tmdb-s-300894": {
    "person": "abhi",
    "titleId": "tmdb-s-300894",
@@ -1714,6 +1723,24 @@
    "rtOk": false,
    "at": 1797792496484,
    "tmdb": 213895
+  },
+  "tmdb-s-229403": {
+   "title": "Scam 2003: The Telgi Story",
+   "year": 2023,
+   "type": "series",
+   "lang": "Hindi",
+   "about": "It will follow the life of Telgi, born in Khanapur in the state of Karnataka, as he became the mastermind behind one of India’s most ingenious scams, which spre",
+   "tags": [
+    "drama",
+    "crime"
+   ],
+   "imdb": 7.9,
+   "rt": null,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": false,
+   "at": 1798134851164,
+   "tmdb": 229403
   },
   "tmdb-s-300894": {
    "title": "Kurukshetra: The Great War of Mahabharata",
