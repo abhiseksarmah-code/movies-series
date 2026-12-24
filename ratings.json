@@ -414,6 +414,15 @@
    "mod": 1797797087577,
    "askAt": 1797807887522
   },
+  "abhi__tmdb-m-1582770": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1582770",
+   "title": "Dhurandhar: The Revenge",
+   "status": "watched",
+   "at": 1798134714573,
+   "mod": 1798134714573,
+   "stars": 4
+  },
   "abhi__tmdb-m-218": {
    "person": "abhi",
    "titleId": "tmdb-m-218",
@@ -1055,6 +1064,25 @@
    "rtOk": true,
    "at": 1797797087522,
    "tmdb": 1496696
+  },
+  "tmdb-m-1582770": {
+   "title": "Dhurandhar: The Revenge",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "",
+   "tags": [
+    "action",
+    "crime",
+    "thriller"
+   ],
+   "imdb": 8.2,
+   "rt": 36,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798134714523,
+   "tmdb": 1582770
   },
   "tmdb-m-218": {
    "title": "The Terminator",
