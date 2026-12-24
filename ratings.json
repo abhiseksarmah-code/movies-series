@@ -108,6 +108,15 @@
    "mod": 1797785001425,
    "stars": 4
   },
+  "abhi__gullak-2019": {
+   "person": "abhi",
+   "titleId": "gullak-2019",
+   "title": "Gullak",
+   "status": "watched",
+   "at": 1798134728529,
+   "mod": 1798134728529,
+   "stars": 3
+  },
   "abhi__inception-2010": {
    "person": "abhi",
    "titleId": "inception-2010",
@@ -395,6 +404,15 @@
    "at": 1797792794811,
    "mod": 1797792794811,
    "stars": 4
+  },
+  "abhi__tmdb-m-1355228": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1355228",
+   "title": "Gandhari",
+   "status": "watched",
+   "at": 1798134730310,
+   "mod": 1798134730310,
+   "stars": 3
   },
   "abhi__tmdb-m-1378537": {
    "person": "abhi",
@@ -1042,6 +1060,25 @@
    "rtOk": true,
    "at": 1797792794758,
    "tmdb": 1339713
+  },
+  "tmdb-m-1355228": {
+   "title": "Gandhari",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "When a mother loses her eyesight and her daughter in a kidnapping, she takes matters into her own hands to hunt down those responsible.",
+   "tags": [
+    "action",
+    "drama",
+    "thriller"
+   ],
+   "imdb": 5.1,
+   "rt": 17,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798134730258,
+   "tmdb": 1355228
   },
   "tmdb-m-1378537": {
    "title": "Mirzapur: The Movie",
