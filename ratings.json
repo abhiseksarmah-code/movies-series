@@ -584,6 +584,15 @@
    "mod": 1798125941092,
    "stars": 4
   },
+  "abhi__tmdb-m-353464": {
+   "person": "abhi",
+   "titleId": "tmdb-m-353464",
+   "title": "Talvar",
+   "status": "watched",
+   "at": 1798134926090,
+   "mod": 1798134926090,
+   "stars": 4
+  },
   "abhi__tmdb-m-423108": {
    "person": "abhi",
    "titleId": "tmdb-m-423108",
@@ -1530,6 +1539,25 @@
    "rtOk": true,
    "at": 1798125941041,
    "tmdb": 352173
+  },
+  "tmdb-m-353464": {
+   "title": "Talvar",
+   "year": 2015,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "A hardened cop deals with three conflicting perspectives involving a brutal double murder. The case is complicated as the prime suspects are the parents who sup",
+   "tags": [
+    "thriller",
+    "drama",
+    "mystery"
+   ],
+   "imdb": 8.1,
+   "rt": null,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": false,
+   "at": 1798134926046,
+   "tmdb": 353464
   },
   "tmdb-m-423108": {
    "title": "The Conjuring: The Devil Made Me Do It",
