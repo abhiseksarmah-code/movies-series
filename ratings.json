@@ -333,6 +333,15 @@
    "mod": 1797823555494,
    "stars": 4
   },
+  "abhi__tmdb-m-1269325": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1269325",
+   "title": "Drishyam: The Conclusion",
+   "status": "watched",
+   "at": 1798125956073,
+   "mod": 1798125956073,
+   "stars": 4
+  },
   "abhi__tmdb-m-1272837": {
    "person": "abhi",
    "titleId": "tmdb-m-1272837",
@@ -341,6 +350,15 @@
    "at": 1797796986307,
    "mod": 1797796986307,
    "stars": 3
+  },
+  "abhi__tmdb-m-1291608": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1291608",
+   "title": "Dhurandhar",
+   "status": "watched",
+   "at": 1798125958802,
+   "mod": 1798125958802,
+   "stars": 4
   },
   "abhi__tmdb-m-1339713": {
    "person": "abhi",
@@ -860,6 +878,25 @@
    "at": 1797823555448,
    "tmdb": 1263337
   },
+  "tmdb-m-1269325": {
+   "title": "Drishyam: The Conclusion",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "Years after outsmarting the police, Vijay Salgaonkar's past resurfaces when a new evidence threatens to expose his secret. As the investigation reopens, he must",
+   "tags": [
+    "crime",
+    "thriller",
+    "mystery"
+   ],
+   "imdb": null,
+   "rt": 95,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": true,
+   "at": 1798125956029,
+   "tmdb": 1269325
+  },
   "tmdb-m-1272837": {
    "title": "28 Years Later: The Bone Temple",
    "year": 2026,
@@ -878,6 +915,25 @@
    "rtOk": true,
    "at": 1797796986260,
    "tmdb": 1272837
+  },
+  "tmdb-m-1291608": {
+   "title": "Dhurandhar",
+   "year": 2025,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "In the early 2000s, an undercover operative infiltrates Karachi's underworld, breaking into its inner circle to dismantle a violent nexus from within.",
+   "tags": [
+    "action",
+    "crime",
+    "thriller"
+   ],
+   "imdb": 8.2,
+   "rt": null,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": false,
+   "at": 1798125958752,
+   "tmdb": 1291608
   },
   "tmdb-m-1339713": {
    "title": "Obsession",
