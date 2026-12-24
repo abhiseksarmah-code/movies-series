@@ -495,6 +495,15 @@
    "mod": 1798125853145,
    "stars": 4
   },
+  "abhi__tmdb-s-138396": {
+   "person": "abhi",
+   "titleId": "tmdb-s-138396",
+   "title": "Special Ops 1.5 The Himmat Story",
+   "status": "watched",
+   "at": 1798125862105,
+   "mod": 1798125862105,
+   "stars": 3
+  },
   "abhi__tmdb-s-1405": {
    "person": "abhi",
    "titleId": "tmdb-s-1405",
@@ -1141,6 +1150,25 @@
    "rtOk": false,
    "at": 1798125853095,
    "tmdb": 111188
+  },
+  "tmdb-s-138396": {
+   "title": "Special Ops 1.5 The Himmat Story",
+   "year": 2021,
+   "type": "series",
+   "lang": "Hindi",
+   "about": "After the 2001 Indian Parliament attack, a young and idealistic R&AW officer had a theory. In 2003, he had a mystery. This is the story of Himmat Singh.",
+   "tags": [
+    "action",
+    "crime",
+    "drama"
+   ],
+   "imdb": 8.3,
+   "rt": null,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": false,
+   "at": 1798125862057,
+   "tmdb": 138396
   },
   "tmdb-s-1405": {
    "title": "Dexter",
