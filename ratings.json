@@ -450,6 +450,15 @@
    "mod": 1797793069405,
    "askAt": 1797803869357
   },
+  "abhi__tmdb-s-100612": {
+   "person": "abhi",
+   "titleId": "tmdb-s-100612",
+   "title": "Special Ops",
+   "status": "watched",
+   "at": 1798125845540,
+   "mod": 1798125845540,
+   "stars": 3
+  },
   "abhi__tmdb-s-100911": {
    "person": "abhi",
    "titleId": "tmdb-s-100911",
@@ -1012,6 +1021,25 @@
    "rtOk": true,
    "at": 1797793069357,
    "tmdb": 687163
+  },
+  "tmdb-s-100612": {
+   "title": "Special Ops",
+   "year": 2020,
+   "type": "series",
+   "lang": "Hindi",
+   "about": "The series follows Himmat Singh of Research and Analysis Wing who draws similar patterns in terrorist attacks and is convinced a single person is behind all the",
+   "tags": [
+    "mystery",
+    "drama",
+    "crime"
+   ],
+   "imdb": 8.5,
+   "rt": null,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": false,
+   "at": 1798125845488,
+   "tmdb": 100612
   },
   "tmdb-s-100911": {
    "title": "Asur",
