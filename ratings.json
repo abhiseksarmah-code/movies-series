@@ -360,6 +360,24 @@
    "mod": 1797797046515,
    "stars": 3
   },
+  "abhi__tmdb-m-1146210": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1146210",
+   "title": "Housefull 5",
+   "status": "watched",
+   "at": 1798232150682,
+   "mod": 1798232150682,
+   "stars": 2
+  },
+  "abhi__tmdb-m-1147546": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1147546",
+   "title": "The Diplomat",
+   "status": "watched",
+   "at": 1798232147368,
+   "mod": 1798232147368,
+   "stars": 3
+  },
   "abhi__tmdb-m-1163258": {
    "person": "abhi",
    "titleId": "tmdb-m-1163258",
@@ -476,6 +494,15 @@
    "at": 1797797090098,
    "mod": 1797797090098,
    "askAt": 1797807890041
+  },
+  "abhi__tmdb-m-1404864": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1404864",
+   "title": "Inspector Zende",
+   "status": "watched",
+   "at": 1798232145096,
+   "mod": 1798232145096,
+   "stars": 3
   },
   "abhi__tmdb-m-1415974": {
    "person": "abhi",
@@ -1115,6 +1142,43 @@
    "at": 1797797046478,
    "tmdb": 1100988
   },
+  "tmdb-m-1146210": {
+   "title": "Housefull 5",
+   "year": 2025,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "A father writes his will — his son \"Jolly\" is going to get it all. But who is Jolly? The comedy unfolds as different people pose as the \"real\" Jolly on a cruise",
+   "tags": [
+    "comedy",
+    "mystery",
+    "thriller"
+   ],
+   "imdb": 3.3,
+   "rt": 13,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798232150638,
+   "tmdb": 1146210
+  },
+  "tmdb-m-1147546": {
+   "title": "The Diplomat",
+   "year": 2025,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "The Deputy High Commissioner, J.P. Singh, faces an unusual crisis when a mysterious woman rushes inside the Indian High Commission in Islamabad, claiming forced",
+   "tags": [
+    "thriller",
+    "drama"
+   ],
+   "imdb": 7,
+   "rt": 50,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798232147318,
+   "tmdb": 1147546
+  },
   "tmdb-m-1163258": {
    "title": "12th Fail",
    "year": 2023,
@@ -1356,6 +1420,25 @@
    "rtOk": true,
    "at": 1797797090041,
    "tmdb": 1400940
+  },
+  "tmdb-m-1404864": {
+   "title": "Inspector Zende",
+   "year": 2025,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "When serial killer Carl Bhojraj escapes prison and resurfaces in Mumbai, the determined Inspector Zende steps up to nab the cunning fugitive once more.",
+   "tags": [
+    "comedy",
+    "drama",
+    "thriller"
+   ],
+   "imdb": 5.8,
+   "rt": 60,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798232145050,
+   "tmdb": 1404864
   },
   "tmdb-m-1415974": {
    "title": "Raat Akeli Hai - The Bansal Murders",
