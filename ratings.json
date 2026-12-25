@@ -495,6 +495,24 @@
    "mod": 1798134714573,
    "stars": 4
   },
+  "abhi__tmdb-m-1595507": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1595507",
+   "title": "Vadh 2",
+   "status": "watched",
+   "at": 1798202816690,
+   "mod": 1798202816690,
+   "stars": 4
+  },
+  "abhi__tmdb-m-1628367": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1628367",
+   "title": "Kartavya",
+   "status": "watched",
+   "at": 1798202813505,
+   "mod": 1798202813505,
+   "stars": 3
+  },
   "abhi__tmdb-m-165904": {
    "person": "abhi",
    "titleId": "tmdb-m-165904",
@@ -1361,6 +1379,44 @@
    "rtOk": true,
    "at": 1798134714523,
    "tmdb": 1582770
+  },
+  "tmdb-m-1595507": {
+   "title": "Vadh 2",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "A police officer's pursuit of truth in a shocking prison crime intertwines with the lives of a widowed prison guard and a soon to be released inmate, unravellin",
+   "tags": [
+    "crime",
+    "drama",
+    "thriller"
+   ],
+   "imdb": null,
+   "rt": 80,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": true,
+   "at": 1798202816640,
+   "tmdb": 1595507
+  },
+  "tmdb-m-1628367": {
+   "title": "Kartavya",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "With his family's safety at stake and menacing threats closing in, a police officer must decide how far he'll go to uphold his duty.",
+   "tags": [
+    "crime",
+    "drama",
+    "thriller"
+   ],
+   "imdb": 5.4,
+   "rt": 25,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798202813455,
+   "tmdb": 1628367
   },
   "tmdb-m-165904": {
    "title": "Special 26",
