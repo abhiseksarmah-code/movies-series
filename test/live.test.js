@@ -33,3 +33,9 @@ test('sorting by date asks for it, and one year can be asked for alone', async (
   assert.equal(q[0].get('sort_by'), 'primary_release_date.desc'); assert.equal(q[0].get('primary_release_date.lte'), '2026-12-20'); assert(+q[0].get('vote_count.gte') <= 10);
   assert.equal(q[1].get('sort_by'), 'first_air_date.asc'); assert.equal(q[2].get('first_air_date_year'), '2025');
 });
+test('a title whose release year differs by one is still found', async () => {
+  const [, live] = make(u => u.searchParams.has('year') ? { results: [] } : { results: [{ id: 7, title: 'Peranbu', release_date: '2019-02-01' }, { id: 8, title: 'Peranbu', release_date: '1990-01-01' }] });
+  assert.equal(await live.find({ type: 'movie', title: 'Peranbu', year: 2018 }), 7);
+  const [, none] = make(u => ({ results: u.searchParams.has('year') ? [] : [{ id: 9, title: 'Other', release_date: '2001-01-01' }] }));
+  assert.equal(await none.find({ type: 'movie', title: 'Peranbu', year: 2018 }), null);
+});

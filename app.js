@@ -1,9 +1,9 @@
 // Two Tickets: the page itself. titles.js is the starter list, engine.js does the learning,
 // merge.js combines copies of the ratings, covers.js finds the pictures.
 (() => {
-  const { TITLES, makeId } = TT_DATA, { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER } = TT_ENGINE;
+  const { TITLES, makeId } = TT_DATA, { RARE } = TT_RARE, { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER } = TT_ENGINE;
   const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover, servers } = TT_COVERS, { PLATFORMS, LANGUAGES } = TT_LIVE;
-  const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both'], PAGE = 15;
+  const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both', 'rare'], PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
   const GENRES = { Action: ['action'], Animation: ['animation'], Comedy: ['comedy'], Crime: ['crime'], Drama: ['drama'], Family: ['family'], Fantasy: ['fantasy'], History: ['history'], Horror: ['horror'], Music: ['music', 'musical'], Mystery: ['mystery'], Romance: ['romance'], 'Sci-fi': ['scifi'], Sport: ['sport'], Thriller: ['thriller'], War: ['war'] };
   const SORTS = { new: 'Latest release first', year: 'Newest year first, best match within it', old: 'Oldest first' };
@@ -21,7 +21,9 @@
   const data = { entries: new Map(), titles: new Map(), checks: new Map() };
   let ready = false, store = null, sample = null, canSearch = false;
   try { const p = localStorage.getItem('tt-person'); if (TABS.includes(p)) ui.person = p; } catch {}
-  const both = () => ui.person === 'both', who = () => both() ? ['abhi', 'atrayee'] : [ui.person];
+  // Watch Together and Rare Finds are for the two of them; Rare Finds keeps to the researched list in rare.js.
+  const rare = () => ui.person === 'rare', both = () => ui.person === 'both' || rare(), who = () => both() ? ['abhi', 'atrayee'] : [ui.person];
+  const RARE_IDS = new Set(RARE.map(t => t.id));
   // Filters belong to a person on this device.
   function loadFilters() {
     const f = keep.get('tt-filters-' + ui.person) || {};
@@ -136,6 +138,7 @@
   const nameKey = t => t.type + ':' + t.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   function build() {
     const all = new Map(TITLES.map(t => [t.id, t])), names = new Map();
+    RARE.forEach(t => all.set(t.id, all.has(t.id) ? { ...all.get(t.id), rare: true, acclaim: t.acclaim } : t)); // a few are in the starter list too
     data.titles.forEach((t, id) => { if (t?.title) all.set(id, { where: [], tags: [], ...t, id }); });
     data.checks.forEach((c, id) => { const t = all.get(id); if (t) all.set(id, { ...t, imdb: c.imdb ?? t.imdb, rt: c.rt ?? t.rt, where: c.where?.length ? c.where : t.where, imdbOk: c.imdb != null || t.imdbOk, rtOk: c.rt != null || t.rtOk, checkedAt: c.at }); });
     all.forEach(t => { const k = nameKey(t); names.set(k, [...(names.get(k) || []), t]); });
@@ -156,6 +159,7 @@
 
   // The whole list, highest match first.
   function ranked(list) {
+    if (rare()) list = list.filter(t => RARE_IDS.has(t.id));
     const opts = { ...filters(), type: ui.kind, limit: 2000, boost: t => (t.foundFor === ui.person ? 0.12 : 0) + Math.min(0.32, 0.14 * who().reduce((n, p) => n + (liked[p].get(t.id) || 0), 0) / who().length) };
     const r = both() ? together(list, who().map(entriesOf), opts) : recommend(list, entriesOf(ui.person), opts);
     const when = x => x.title.date || (x.title.year || 0) + '-00', by = (a, b) => a < b ? -1 : a > b ? 1 : 0; // sorting is stable, so equal dates stay in match order
@@ -240,7 +244,7 @@
   function status() {
     const x = run(), on = !!keys().tmdb;
     const best = SORTS[ui.sort] || (match.size ? 'Best match first' : '');
-    $('live').textContent = x.error || (x.busy && !x.page ? 'Searching every movie and series…' : on && x.total ? `${best || 'Picked'} from ${x.total.toLocaleString('en')} titles.` : best && best + '.'); 
+    $('live').textContent = rare() ? (best || 'Best match first') + '.' : x.error || (x.busy && !x.page ? 'Searching every movie and series…' : on && x.total ? `${best || 'Picked'} from ${x.total.toLocaleString('en')} titles.` : best && best + '.'); 
     $('setup').hidden = !IN_APP || on;
   }
   // Streaming home, scores and full description, fetched as tickets come into view and kept for a week.
@@ -333,7 +337,7 @@
   const where = t => t.where?.length ? esc(t.where.join(', ') + (t.from ? ` (${t.from})` : '')) : 'Streaming varies';
   const badge = t => match.has(t.id) ? `<span class="match">${match.get(t.id)}% match</span>` : '';
   const card = t => `<article class="ticket" data-ticket="${esc(t.id)}">${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" tabindex="-1" aria-label="About ${esc(t.title)}">${cover(t)}${badge(t)}</button>` : ''}
-    <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3>${t.about ? `<p class="about">${esc(t.about)}</p>` : ''}<p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).slice(0, 3).join(', '))}</p><p class="on">${where(t)}${PICTURES ? '' : badge(t)}</p>
+    <div class="main"><h3><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button></h3>${t.about ? `<p class="about">${esc(t.about)}</p>` : ''}<p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).slice(0, 3).join(', '))}</p>${t.acclaim ? `<p class="acclaim">${esc(t.acclaim)}</p>` : ''}<p class="on">${where(t)}${PICTURES ? '' : badge(t)}</p>
     <p class="acts"><button class="btn go" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="btn" data-act="next" data-id="${esc(t.id)}">Watch next</button></p></div>${stub(t)}</article>`;
   const row = (t, end) => `<li><span><b>${esc(t.title)}</b><small>${esc(meta(t))}</small></span>${end}</li>`;
   const tagName = x => x === 'scifi' ? 'sci-fi' : x === 'spy' ? 'spies' : x;
@@ -365,7 +369,8 @@
     }
 
     const thin = two ? who().filter(x => entriesOf(x).filter(e => e.stars).length < 3).map(x => PEOPLE[x]) : [];
-    $('hint').hidden = !two; $('hint').textContent = thin.length === 2 ? 'Rate at least three titles each, and this list will fit you both.'
+    $('hint').hidden = !two; $('hint').textContent = rare() ? `${RARE.length} titles critics loved that never went mainstream, in ${new Set(RARE.map(t => t.lang)).size} languages. ${thin.length ? 'Rate a few more each to sort them for you both.' : 'Ones neither of you has seen, best fit for you both first.'}`
+      : thin.length === 2 ? 'Rate at least three titles each, and this list will fit you both.'
       : thin.length ? `${thin[0]} has few ratings so far, so these lean on the other’s taste.` : 'Movies neither of you has seen, picked from both your ratings.';
     if (rankDirty || !picks.length) {
       picks = ranked(list); rankDirty = false;
@@ -375,16 +380,16 @@
       ui.order = picks.map(r => r.title.id);
       match = new Map(two || rated.length >= 3 ? picks.map(r => [r.title.id, r.match]) : []); // a percentage means little before that
     }
-    const x = run(), liveOn = !!keys().tmdb;
+    const x = run(), liveOn = !!keys().tmdb && !rare(); // Rare Finds is a fixed list: no live search, but covers and scores still load
     const pages = Math.max(1, Math.ceil(picks.length / PAGE)), growing = liveOn && x.more && !x.error; if (!growing) ui.page = Math.min(ui.page, pages - 1);
     const shown = picks.slice(ui.page * PAGE, (ui.page + 1) * PAGE).map(r => titleOf(r.title.id) || r.title);
     $('picks').innerHTML = shown.map(card).join('') || `<p class="dim">${growing ? 'Searching…' : 'Nothing matches. Try another filter.'}</p>`;
     shown.forEach(learnMore); status(); clearTimeout(ahead.t); ahead.t = setTimeout(ahead, 1500);
     if (liveOn && (!x.page || picks.length < (ui.page + 2) * PAGE)) setTimeout(explore);
     else if (liveOn && x.page && favourites().length) setTimeout(() => follow().then(render));
-    $('sort').value = ui.sort; $('kind').value = ui.kind; $('kind').hidden = two;
+    $('sort').value = ui.sort; $('kind').value = ui.kind; $('kind').hidden = ui.person === 'both';
     options($('genre'), 'Genre', Object.keys(GENRES), ui.genre);
-    options($('lang'), 'Language', (liveOn ? LANGUAGES : [...new Set(list.map(t => t.lang).filter(Boolean))]).slice().sort(), ui.lang);
+    options($('lang'), 'Language', (liveOn ? LANGUAGES : [...new Set((rare() ? RARE : list).map(t => t.lang).filter(Boolean))]).slice().sort(), ui.lang);
     options($('service'), 'Platform', liveOn ? PLATFORMS : [...new Set([...SERVICES, ...TITLES.flatMap(t => t.where)])], ui.service);
     $('pager').hidden = pages < 2 && !growing;
     $('prev').disabled = !ui.page; $('next-page').disabled = ui.page >= pages - 1 && !growing;
@@ -458,7 +463,7 @@
     const also = !both() && entriesOf(other()).filter(e => e.stars).length >= 3 && recommend(catalogue(), entriesOf(other()), { limit: 30 }).some(x => x.title.id === id);
     const guess = [t.imdb != null && !t.imdbOk && 'IMDb', t.rt != null && !t.rtOk && 'Rotten Tomatoes'].filter(Boolean).join(' and ');
     $('info-body').innerHTML = `<div class="ticket">${cover(t)}<div class="main"><h2>${esc(t.title)}</h2><p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).join(', '))}</p><p class="on">${where(t)}</p></div>${stub(t)}</div>
-      <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${also ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
+      <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${t.acclaim ? `<p class="dim">Rare find: ${esc(t.acclaim)}.</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${also ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
       ${guess ? `<p class="dim">The ${guess} rating is approximate. Open the link for the live one.</p>` : ''}
       <p class="acts">${links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>
       <p class="acts"><button class="btn" data-act="skip" data-id="${esc(id)}">Not for ${both() ? 'us' : 'me'}</button>${sample && canSearch ? `<button class="btn" data-act="check" data-id="${esc(id)}" ${ui.busy[id] ? 'disabled' : ''}>${ui.busy[id] ? 'Checking…' : 'Check ratings'}</button>` : ''}<button class="btn" data-close>Close</button></p></div>`;
@@ -524,8 +529,8 @@
   });
   function pickPerson(p) { ui.person = p; loadFilters(); ui.order = null; stale(); wasCold = null; try { localStorage.setItem('tt-person', p); } catch {} render(); }
   document.querySelector('[role=tablist]').addEventListener('keydown', e => {
-    const by = { ArrowLeft: 2, ArrowRight: 1 }[e.key]; if (!by) return;
-    pickPerson(TABS[(TABS.indexOf(ui.person) + by) % 3]); $('tab-' + ui.person).focus();
+    const by = { ArrowLeft: TABS.length - 1, ArrowRight: 1 }[e.key]; if (!by) return;
+    pickPerson(TABS[(TABS.indexOf(ui.person) + by) % TABS.length]); $('tab-' + ui.person).focus();
   });
   for (const f of ['kind', 'genre', 'lang', 'service', 'sort']) $(f).onchange = e => { ui[f] = e.target.value; ui.page = 0; ui.order = null; stale(); keep.set('tt-filters-' + ui.person, { kind: ui.kind, genre: ui.genre, lang: ui.lang, service: ui.service, sort: ui.sort }); render(); };
   const turn = by => { ui.page += by; render(); $('picks-s').scrollIntoView(); };

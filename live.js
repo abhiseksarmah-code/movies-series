@@ -49,7 +49,10 @@
     async function find(t) { // a starter title's number on TMDB
       const r = await tmdb('/search/' + kind(t.type), { query: t.title, [t.type === 'movie' ? 'year' : 'first_air_date_year']: t.year });
       const same = x => (x.title || x.name || '').toLowerCase() === t.title.toLowerCase();
-      return (r.results || []).find(same)?.id || r.results?.[0]?.id || null;
+      if (r.results?.length) return r.results.find(same)?.id || r.results[0].id;
+      // Festival and home release years differ: try again without the year, keeping to a year either side.
+      const all = (await tmdb('/search/' + kind(t.type), { query: t.title })).results || [], near = x => Math.abs((year(x.release_date || x.first_air_date) || 0) - t.year) <= 1;
+      return all.find(x => same(x) && near(x))?.id || all.find(near)?.id || null;
     }
     const like = async (t, page = 1) => list(await tmdb(`/${kind(t.type)}/${t.tmdb}/recommendations`, { page }), t.type);
 

@@ -5,6 +5,7 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 - Every pick shows its cover, where it streams (India first, then any other country), its IMDb rating and its Rotten Tomatoes score.
 - 15 picks a page, with dropdowns for type, genre, language and platform.
 - **Watch Together** picks movies neither of you has seen: it leans on what both rate highly and drops what either would dislike.
+- **Rare Finds** (teal) lists about 110 movies and series in 33 languages that critics loved but few people saw: festival and national award winners, near-perfect critics' scores, regulars on critics' hidden-gem lists. It shows the ones neither of you has seen, best fit for you both first, with the award or praise on each ticket.
 - Picks run from highest match to lowest, with the match shown on each ticket, and re-sort with every rating. **Sort** can switch to latest releases, year or oldest first.
 - A pie chart at the bottom of each tab shows which genres that person leans towards, from their ratings. Watch Together shows both.
 - **Seen it** asks for a rating out of 5. That marks the title as watched and re-sorts that person's picks. The two tabs learn separately.
@@ -20,6 +21,7 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 | `engine.js` | The learning: turns ratings into tag weights and scores every unseen title |
 | `live.js` | The live search: every released movie and series on TMDB, with scores from OMDb |
 | `titles.js` | Starter list of 152 titles, used until a TMDB key is added |
+| `rare.js` | The Rare Finds list: about 110 critically acclaimed movies and series in 33 languages that never went mainstream, with the award or praise behind each |
 | `covers.js` | Addresses of the cover images, and the lookup for new titles. The pictures themselves are not in this repository: they load online, and when a network blocks one source the next is used |
 | `merge.js` | Combines copies of the ratings: the newer change to a title wins |
 | `ratings.json` | Both people's ratings |
