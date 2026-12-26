@@ -799,6 +799,15 @@
    "mod": 1798134735347,
    "stars": 3
   },
+  "abhi__tmdb-m-942058": {
+   "person": "abhi",
+   "titleId": "tmdb-m-942058",
+   "title": "Tehran",
+   "status": "watched",
+   "at": 1798289646850,
+   "mod": 1798289646850,
+   "stars": 3
+  },
   "abhi__tmdb-s-100612": {
    "person": "abhi",
    "titleId": "tmdb-s-100612",
@@ -2077,6 +2086,24 @@
    "rtOk": true,
    "at": 1798134735297,
    "tmdb": 7508
+  },
+  "tmdb-m-942058": {
+   "title": "Tehran",
+   "year": 2025,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "On 13th February 2012, a magnetic bomb exploded, destroying an Israeli embassy vehicle in Delhi. ACP Rajeev Kumar, leading the investigation, suspects more than",
+   "tags": [
+    "action",
+    "thriller"
+   ],
+   "imdb": null,
+   "rt": null,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": false,
+   "at": 1798289646796,
+   "tmdb": 942058
   },
   "tmdb-s-100612": {
    "title": "Special Ops",
