@@ -432,6 +432,15 @@
    "mod": 1797797017930,
    "askAt": 1797807817884
   },
+  "abhi__tmdb-m-1245700": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1245700",
+   "title": "Sector 36",
+   "status": "watched",
+   "at": 1798289663499,
+   "mod": 1798289663499,
+   "stars": 4
+  },
   "abhi__tmdb-m-1263337": {
    "person": "abhi",
    "titleId": "tmdb-m-1263337",
@@ -1330,6 +1339,25 @@
    "rtOk": true,
    "at": 1797797017884,
    "tmdb": 1233413
+  },
+  "tmdb-m-1245700": {
+   "title": "Sector 36",
+   "year": 2024,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "When several children disappear at the hands of a serial killer in Sector 36, a corrupt cop is forced to pursue the chilling case at all costs.",
+   "tags": [
+    "crime",
+    "thriller",
+    "drama"
+   ],
+   "imdb": 7.1,
+   "rt": 47,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798289663456,
+   "tmdb": 1245700
   },
   "tmdb-m-1263337": {
    "title": "Heart of the Beast",
