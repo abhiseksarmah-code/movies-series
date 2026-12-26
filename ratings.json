@@ -270,6 +270,15 @@
    "mod": 1797789826832,
    "stars": 4
   },
+  "abhi__scoop-2023": {
+   "person": "abhi",
+   "titleId": "scoop-2023",
+   "title": "Scoop",
+   "status": "watched",
+   "at": 1798289582914,
+   "mod": 1798289582914,
+   "stars": 4
+  },
   "abhi__squid-game-2021": {
    "person": "abhi",
    "titleId": "squid-game-2021",
@@ -1002,6 +1011,14 @@
    "status": "watched",
    "at": 1797793053156,
    "mod": 1797793053156
+  },
+  "atrayee__scoop-2023": {
+   "person": "atrayee",
+   "titleId": "scoop-2023",
+   "title": "Scoop",
+   "status": "watched",
+   "at": 1798289582947,
+   "mod": 1798289582947
   },
   "atrayee__stranger-things-2016": {
    "person": "atrayee",
