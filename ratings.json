@@ -549,6 +549,15 @@
    "mod": 1798202820529,
    "stars": 4
   },
+  "abhi__tmdb-m-1484913": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1484913",
+   "title": "Ikka",
+   "status": "watched",
+   "at": 1798289624913,
+   "mod": 1798289624913,
+   "stars": 3
+  },
   "abhi__tmdb-m-1496696": {
    "person": "abhi",
    "titleId": "tmdb-m-1496696",
@@ -1530,6 +1539,24 @@
    "rtOk": false,
    "at": 1798202820475,
    "tmdb": 1453407
+  },
+  "tmdb-m-1484913": {
+   "title": "Ikka",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "With a loved one's life at stake, a celebrated lawyer must defend a man he suspects is guilty — battling his conscience every step of the way.",
+   "tags": [
+    "drama",
+    "thriller"
+   ],
+   "imdb": 5.5,
+   "rt": 46,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": true,
+   "at": 1798289624869,
+   "tmdb": 1484913
   },
   "tmdb-m-1496696": {
    "title": "Breeder",
