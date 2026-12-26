@@ -799,6 +799,15 @@
    "mod": 1798134735347,
    "stars": 3
   },
+  "abhi__tmdb-m-758923": {
+   "person": "abhi",
+   "titleId": "tmdb-m-758923",
+   "title": "Baaghi 4",
+   "status": "watched",
+   "at": 1798289659928,
+   "mod": 1798289659928,
+   "stars": 1
+  },
   "abhi__tmdb-m-942058": {
    "person": "abhi",
    "titleId": "tmdb-m-942058",
@@ -2086,6 +2095,25 @@
    "rtOk": true,
    "at": 1798134735297,
    "tmdb": 7508
+  },
+  "tmdb-m-758923": {
+   "title": "Baaghi 4",
+   "year": 2025,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "After waking up from a coma, a grieving man sets out to uncover the truth about his missing girlfriend.",
+   "tags": [
+    "action",
+    "romance",
+    "thriller"
+   ],
+   "imdb": 2.5,
+   "rt": null,
+   "where": [],
+   "imdbOk": true,
+   "rtOk": false,
+   "at": 1798289659875,
+   "tmdb": 758923
   },
   "tmdb-m-942058": {
    "title": "Tehran",
