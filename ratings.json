@@ -378,6 +378,15 @@
    "mod": 1797797046515,
    "stars": 3
   },
+  "abhi__tmdb-m-1122030": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1122030",
+   "title": "Alpha",
+   "status": "watched",
+   "at": 1798289629688,
+   "mod": 1798289629688,
+   "stars": 2
+  },
   "abhi__tmdb-m-1146210": {
    "person": "abhi",
    "titleId": "tmdb-m-1146210",
@@ -1184,6 +1193,24 @@
    "rtOk": true,
    "at": 1797797046478,
    "tmdb": 1100988
+  },
+  "tmdb-m-1122030": {
+   "title": "Alpha",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "When Sita, a highly trained assassin raised in isolation as a super-soldier by a rogue commander, discovers the dark truth about her family and her stolen child",
+   "tags": [
+    "action",
+    "thriller"
+   ],
+   "imdb": null,
+   "rt": 57,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": true,
+   "at": 1798289629640,
+   "tmdb": 1122030
   },
   "tmdb-m-1146210": {
    "title": "Housefull 5",
