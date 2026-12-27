@@ -603,6 +603,15 @@
    "mod": 1797797087577,
    "askAt": 1797807887522
   },
+  "abhi__tmdb-m-1512084": {
+   "person": "abhi",
+   "titleId": "tmdb-m-1512084",
+   "title": "Baby Do Die Do",
+   "status": "watched",
+   "at": 1798365610941,
+   "mod": 1798365610941,
+   "stars": 2
+  },
   "abhi__tmdb-m-1582770": {
    "person": "abhi",
    "titleId": "tmdb-m-1582770",
@@ -1711,6 +1720,26 @@
    "rtOk": true,
    "at": 1797797087522,
    "tmdb": 1496696
+  },
+  "tmdb-m-1512084": {
+   "title": "Baby Do Die Do",
+   "year": 2026,
+   "type": "movie",
+   "lang": "Hindi",
+   "about": "A deaf and mute serial killer in Mumbai can only hear her dead sister's voice as she commits murders for mysterious reasons.",
+   "tags": [
+    "mystery",
+    "thriller",
+    "crime",
+    "action"
+   ],
+   "imdb": null,
+   "rt": 71,
+   "where": [],
+   "imdbOk": false,
+   "rtOk": true,
+   "at": 1798365610888,
+   "tmdb": 1512084
   },
   "tmdb-m-1582770": {
    "title": "Dhurandhar: The Revenge",
