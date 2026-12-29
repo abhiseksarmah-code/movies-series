@@ -6,7 +6,7 @@
   const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both', 'rare'], PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
   const GENRES = { Action: ['action'], Animation: ['animation'], Comedy: ['comedy'], Crime: ['crime'], Drama: ['drama'], Family: ['family'], Fantasy: ['fantasy'], History: ['history'], Horror: ['horror'], Music: ['music', 'musical'], Mystery: ['mystery'], Romance: ['romance'], 'Sci-fi': ['scifi'], Sport: ['sport'], Thriller: ['thriller'], War: ['war'] };
-  const SORTS = { new: 'Latest release first', year: 'Newest year first, best match within it', old: 'Oldest first' };
+  const SORTS = { rated: 'Highest rated first, titles with no ratings yet last', new: 'Latest release first', year: 'Newest year first, best match within it', old: 'Oldest first' };
   const REPO = 'abhiseksarmah-code/movies-series', FILE = 'ratings.json';
   const TAGS = [...new Set(TITLES.flatMap(t => t.tags))];
   const IN_APP = location.hostname === 'appassets.androidplatform.net'; // the Android app serves the page from here
@@ -157,6 +157,11 @@
   const titleOf = id => world().all.get(id);
   const filters = () => ({ genres: GENRES[ui.genre] || [], services: ui.service ? [ui.service] : [], lang: ui.lang });
 
+  // IMDb (or TMDB, from 20 votes) and Rotten Tomatoes on one 100-point scale, averaged. null: no ratings yet.
+  function rating(t) {
+    const v = [t.imdb != null ? t.imdb * 10 : t.score && t.votes >= 20 ? t.score * 10 : null, t.rt].filter(x => x != null);
+    return v.length ? v.reduce((a, b) => a + b) / v.length : null;
+  }
   // The whole list, highest match first.
   function ranked(list) {
     if (rare()) list = list.filter(t => RARE_IDS.has(t.id));
@@ -166,6 +171,7 @@
     if (ui.sort === 'new') r.sort((a, b) => by(when(b), when(a)));
     if (ui.sort === 'old') r.sort((a, b) => by(when(a), when(b)));
     if (ui.sort === 'year') r.sort((a, b) => (b.title.year || 0) - (a.title.year || 0));
+    if (ui.sort === 'rated') r.sort((a, b) => (rating(b.title) ?? -1) - (rating(a.title) ?? -1)); // unrated ones keep their match order at the end
     return r;
   }
 
@@ -184,7 +190,7 @@
       }
     }
   });
-  const runKey = () => JSON.stringify([ui.person, ui.kind, ui.genre, ui.lang, ui.service, ui.sort]);
+  const runKey = () => JSON.stringify([ui.person, ui.kind, ui.genre, ui.lang, ui.service, ui.sort === 'rated' ? '' : ui.sort]);
   const run = () => { const k = runKey(); if (!runs.has(k)) runs.set(k, { page: 0, more: true, busy: false, total: 0 }); return runs.get(k); };
   function bring(titles, on) {
     for (const t of titles) { const old = found2.get(t.id); found2.set(t.id, { ...t, where: [...new Set([...(old?.where || []), ...(on ? [on] : [])])] }); }
@@ -216,7 +222,7 @@
     render();
   }
   async function search(x) {
-    const first = !x.page, people = who(), types = ui.kind ? [ui.kind] : ['movie', 'series'], on = ui.service, sort = ui.sort;
+    const first = !x.page, people = who(), types = ui.kind ? [ui.kind] : ['movie', 'series'], on = ui.service, sort = ui.sort === 'rated' ? '' : ui.sort; // highest rated sorts what the best-match search brings
     const want = { genre: GENRES[ui.genre]?.[0], lang: ui.lang, platform: on }, jobs = [], following = first ? follow() : null;
     let more = false, total = 0;
     const ask = (type, q) => jobs.push(live.browse({ type, ...want, ...q }).then(b => { bring(b.titles, on); return b; }));
@@ -332,7 +338,7 @@
   // The two logos load from Wikimedia Commons. Where they cannot, the name stands in.
   const LOGOS = { IMDb: 'https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg', 'Rotten Tomatoes': 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Rotten_Tomatoes.svg' };
   const score = (v, unit, name) => v == null ? '' : `<span>${PICTURES && LOGOS[name] && !broken.has(name) ? `<img class="logo" data-logo="${name}" src="${LOGOS[name]}" alt="${name}" referrerpolicy="no-referrer">` : name}<b>${unit ? Math.round(v) + unit : Number(v).toFixed(1)}</b></span>`;
-  const stub = t => `<div class="stub">${t.imdb == null ? score(t.score, '', 'TMDB') : score(t.imdb, '', 'IMDb')}${score(t.rt, '%', 'Rotten Tomatoes')}</div>`;
+  const stub = t => `<div class="stub">${t.imdb == null && t.score == null && t.rt == null ? '<span class="unrated">Not rated yet</span>' : ''}${t.imdb == null ? score(t.score, '', 'TMDB') : score(t.imdb, '', 'IMDb')}${score(t.rt, '%', 'Rotten Tomatoes')}</div>`;
   const genres = t => Object.keys(GENRES).filter(g => GENRES[g].some(x => (t.tags || []).includes(x)));
   const where = t => t.where?.length ? esc(t.where.join(', ') + (t.from ? ` (${t.from})` : '')) : 'Streaming varies';
   const badge = t => match.has(t.id) ? `<span class="match">${match.get(t.id)}% match</span>` : '';

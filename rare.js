@@ -1,8 +1,10 @@
 // Rare Finds: titles critics loved that never reached a wide audience. Built in December 2026.
-// Three are also in the starter list (The Leftovers, Pachinko, Kohrra): those are marked rare, not added twice.
+// Three are also in the starter list (Pachinko, Kohrra, Homebound): those are marked rare, not added twice.
 // How a title got in: strong critical acclaim (a major festival or national award, a near-perfect critics' score, or
 // steady places on critics' "hidden gem" lists) AND a small audience (modest box office or viewing, few votes online,
 // little marketing). Widely seen hits such as Parasite or Dark are left out.
+// Updated 29 December 2026 with a second, wider search: recent festival winners, documentaries, anime and more series.
+// Titles with no scores yet (some have not been released in India) are kept on purpose.
 // One line per title: name | year | M(ovie) or S(eries) | streaming home in India | IMDb | Rotten Tomatoes % | looked up | language | tags | acclaim | what it is
 //   looked up: as in titles.js. The other scores are approximate, and are replaced by the real ones once the app reads them online.
 (function (root) {
@@ -11,7 +13,7 @@ Aaranya Kaandam|2011|M||8.6||-|Tamil|crime,thriller,dark,gritty,twisty,mafia|Nat
 Peranbu|2019|M||8.8||-|Tamil|drama,family ties,moving,slow burn|Premiered at Rotterdam|A father learns to care for his teenage daughter with cerebral palsy on his own.
 Koozhangal|2021|M||7.4||-|Tamil|drama,family ties,dark,small town|Rotterdam Tiger Award|A drunk father drags his son across a scorching village to fetch the mother who left.
 Pariyerum Perumal|2018|M||8.7||-|Tamil|drama,politics,underdog,moving,school|Hailed as a landmark film on caste|A Dalit law student pays for a friendship with an upper-caste classmate.
-Super Deluxe|2019|M|Netflix|8.3||-|Tamil|comedy,drama,dark,quirky,twisty,family ties|A critics' favourite of 2019|Four strange stories over one day in Chennai, each going wrong in its own way.
+Super Deluxe|2019|M|Netflix|8.3||-|Tamil|comedy,drama,dark,quirky,twisty,family ties|On critics' best-of-2019 lists|Four strange stories over one day in Chennai, each going wrong in its own way.
 Kumbalangi Nights|2019|M|Prime Video|8.5||-|Malayalam|drama,comedy,family ties,warm,moving|A modern Malayalam classic|Four brothers in a shack by the backwaters slowly learn to be a family.
 Ee.Ma.Yau|2018|M||8.1||-|Malayalam|drama,comedy,dark,satirical,small town|IFFK best director|A son tries to give his father the grand funeral he promised, and the whole village gets in the way.
 Maheshinte Prathikaaram|2016|M||8.2||-|Malayalam|comedy,drama,revenge,small town,warm|National Award, best Malayalam film|A gentle photographer, humiliated in a street fight, vows not to wear shoes until he gets even.
@@ -81,10 +83,8 @@ Coherence|2013|M||7.2|89|-|English|scifi,mind-bending,thriller,twisty|Sitges, be
 Leave No Trace|2018|M||7.1|100|-|English|drama,family ties,moving,survival|100% on Rotten Tomatoes|A veteran and his daughter live hidden in an Oregon forest until they are found.
 Columbus|2017|M||7.2|97|-|English|drama,romance,slow burn,friendship|Independent Spirit nominee|A visitor and a local librarian talk their way through the modernist buildings of a small town.
 Rectify|2013|S||8.2||-|English|drama,crime,slow burn,small town,family ties|Peabody Award|Freed after 19 years on death row, a man goes home to a town that still thinks he did it.
-The Leftovers|2014|S||8.3||-|English|drama,mystery,supernatural,moving,small town|On many best-of-decade lists|Three years after 2% of the world vanished, the people left behind try to carry on.
 Party Down|2009|S||8.0||-|English|comedy,witty,workplace|Cult comedy, revived in 2023|Out-of-work actors cater Hollywood parties while waiting for their big break.
 Terriers|2010|S||8.2||-|English|crime,comedy,detective,witty|Critics' favourite, cancelled after one season|A former cop and his friend run an unlicensed detective agency in San Diego.
-Freaks and Geeks|1999|S||8.8||-|English|comedy,drama,coming of age,school,friendship|Cancelled after one season|A 1980 high school, from the burnouts on one side to the nerds on the other.
 The Knick|2014|S||8.5||-|English|drama,history,dark,workplace|Steven Soderbergh's Emmy winner|A brilliant, addicted surgeon pushes medicine forward at a New York hospital in 1900.
 Halt and Catch Fire|2014|S||8.4||-|English|drama,history,workplace,friendship|Grew into a critics' favourite|Four people chase the personal computer and then the internet through the 1980s and 90s.
 The Lowdown|2025|S||7.3|98|b|English|crime,mystery,comedy,small town|98% on Rotten Tomatoes|A muckraking bookseller in Tulsa digs into a death that the town's powerful want buried.
@@ -95,13 +95,13 @@ The Good Mothers|2023|S||7.3||-|Italian|crime,drama,mafia,true story,tense|Berli
 A French Village|2009|S||8.5||-|French|drama,history,war,epic,small town|Ran for seven acclaimed seasons|One small town in occupied France and the hard choices of its people, 1940 to 1945.
 Prison Playbook|2017|S|Netflix|8.7||-|Korean|comedy,drama,friendship,warm,sport|From the makers of Reply 1988|A star baseball pitcher lands in prison a day before joining the big leagues.
 Be Melodramatic|2019|S|Netflix|8.1||-|Korean|comedy,drama,romance,friendship,witty|Praised by critics, overlooked abroad|Three friends turning 30 juggle work, love and grief in Seoul.
-Move to Heaven|2021|S|Netflix|8.6||-|Korean|drama,moving,family ties,warm|A quiet favourite among critics|A young man with Asperger's and his ex-convict uncle clear out the homes of people who died alone.
+Move to Heaven|2021|S|Netflix|8.6||-|Korean|drama,moving,family ties,warm|On critics' hidden-gem lists|A young man with Asperger's and his ex-convict uncle clear out the homes of people who died alone.
 Just Between Lovers|2017|S||8.0||-|Korean|romance,drama,moving|Overlooked when it aired|Two survivors of a mall collapse meet years later and find they share the same loss.
-Tabbar|2021|S|SonyLIV|8.5||-|Punjabi|crime,drama,family ties,dark,tense|Filmfare OTT, best actor|A retired policeman in Punjab will do anything to protect his family after one fatal mistake.
-Gullak|2019|S|SonyLIV|9.1||-|Hindi|comedy,drama,family ties,warm,small town|One of India's warmest series|A middle-class family in a small north Indian town, told through everyday squabbles.
-Poacher|2024|S|Prime Video|7.9||-|Malayalam|crime,drama,true story,tense|Praised by critics abroad|Forest officers in Kerala chase down an ivory poaching ring.
+Tabbar|2021|S|SonyLIV|8.5||-|Punjabi|crime,drama,family ties,dark,tense|Among India's most underrated crime series|A retired policeman in Punjab will do anything to protect his family after one fatal mistake.
+Gullak|2019|S|SonyLIV|9.1||-|Hindi|comedy,drama,family ties,warm,small town|Called the warmest show on Indian streaming|A middle-class family in a small north Indian town, told through everyday squabbles.
+Poacher|2024|S|Prime Video|7.9||-|Malayalam|crime,drama,true story,tense|On critics' hidden-gem lists|Forest officers in Kerala chase down an ivory poaching ring.
 Scoop|2023|S|Netflix|7.9||-|Hindi|drama,crime,true story,workplace,tense|Critics' pick from Hansal Mehta|A star crime reporter is jailed, accused of helping plan a journalist's murder.
-Rocket Boys|2022|S|SonyLIV|8.9||-|Hindi|drama,history,biopic,true story|Hailed by critics|How Homi Bhabha and Vikram Sarabhai built India's nuclear and space programmes.
+Rocket Boys|2022|S|SonyLIV|8.9||-|Hindi|drama,history,biopic,true story|On critics' hidden-gem lists|How Homi Bhabha and Vikram Sarabhai built India's nuclear and space programmes.
 Kohrra|2023|S|Netflix|7.5||-|Punjabi|crime,drama,detective,dark,family ties|A critics' favourite of 2023|Two Punjab policemen investigate the murder of an NRI groom found in a field.
 Mandaar|2021|S||8.2||-|Bengali|crime,drama,dark,mafia,small town|A Bengali Macbeth|Macbeth retold in a Bengal fishing village ruled by a crime boss.
 Giri/Haji|2019|S|Netflix|7.8||-|Japanese|crime,thriller,family ties,mafia|Critics' favourite on BBC Two|A Tokyo detective goes to London to find his brother, who is mixed up in a yakuza war.
@@ -118,6 +118,54 @@ Utopia|2013|S||8.4||-|English|thriller,mystery,dark,dystopia,twisty|Internationa
 Shtisel|2013|S|Netflix|8.6||-|Hebrew|drama,family ties,romance,warm|Israeli Academy Awards winner|An ultra-Orthodox family in Jerusalem, and a young artist who keeps falling in love.
 Ethos|2020|S|Netflix|7.9||-|Turkish|drama,moving,slow burn|A Turkish critics' favourite|A cleaner's visits to a psychiatrist link strangers across Istanbul.
 Burning Bush|2013|S||8.3||-|Czech|drama,history,true story,legal,politics|Agnieszka Holland's acclaimed miniseries|A young lawyer fights for the family of Jan Palach after he set himself on fire in 1969.
+Homebound|2025|M|Netflix|7.8||-|Hindi|drama,friendship,moving,politics,true story|Oscar shortlist, Cannes Un Certain Regard|Two childhood friends from a north Indian village chase police jobs and the dignity that comes with them.
+Songs of Forgotten Trees|2025|M||||-|Hindi|drama,friendship,slow burn|Venice, best director in Orizzonti|Two migrant women on Mumbai's fringes share a flat and a fragile bond. Not yet released in India.
+Jugnuma: The Fable|2025|M||||-|Hindi|drama,fantasy,family ties,slow burn|Leeds Film Festival, best film|A Himalayan orchard owner's world unravels when his trees begin to burn.
+Thadavu|2025|M||||-|Malayalam|drama,family ties,small town,moving|Kerala State Awards, best actress and debut director|A twice-divorced schoolteacher in a Kerala village holds her life together when illness strikes.
+Feminichi Fathima|2024|M||||-|Malayalam|comedy,drama,marriage,satirical,small town|Kerala Film Critics Award, best film|A housewife in Ponnani wants just one thing, a new mattress, and the town calls her a feminist for it.
+Veyilmarangal|2019|M||7.1||-|Malayalam|drama,family ties,survival,slow burn|Toulouse Indian Film Festival jury prize|A Dalit family loses its home to floods and takes work in the orchards of Himachal Pradesh.
+Ottaal|2015|M||7.6||-|Malayalam|drama,coming of age,family ties,moving|Berlin, Crystal Bear|An orphaned boy and his grandfather live by duck farming in Kuttanad, until the boy is sent to work.
+Visaranai|2016|M||8.4||-|Tamil|crime,thriller,police,dark,true story,gritty|Venice, Amnesty International prize|Migrant labourers are picked up and tortured to confess to a crime they know nothing about.
+Kaasav|2016|M||7.3||-|Marathi|drama,moving,friendship|National Award, best feature film|A woman who rescues sea turtles takes in a young man adrift after a suicide attempt.
+Aamis|2019|M||6.7||-|Assamese|romance,drama,dark,slow burn|Tribeca, in competition|A married doctor and a young student bond over a love of meat, and it goes much too far.
+Ondu Motteya Kathe|2017|M||8.1||-|Kannada|comedy,romance,warm,underdog|Crowd-pleasing indie hit|A balding Mangalore lecturer searches for a bride who will not mind.
+Caught by the Tides|2024|M||6.7|99|-|Mandarin|drama,romance,history,slow burn|99% on Rotten Tomatoes|Jia Zhangke follows one woman through 20 years of a changing China, built from footage shot over two decades.
+The Plague|2025|M||6.9||-|English|drama,thriller,coming of age,dark|On critics' most-underseen lists of 2025|At a boys' water polo camp, a game of picking on one outcast spirals.
+The Ballad of Wallis Island|2025|M||7.3||-|English|comedy,music,warm,feel-good|On critics' "nobody talked about it" lists|A lonely lottery winner pays his favourite folk duo to reunite for a gig on his island.
+A Little Prayer|2023|M||6.8||-|English|drama,family ties,marriage,moving|Praised for the year's best ensemble|A father in North Carolina sees his son's marriage falling apart and cannot fix it.
+Tuner|2025|M||||-|English|thriller,crime,heist,tense|Variety's overlooked films of 2026|A piano tuner with super-sensitive hearing is drawn into cracking safes.
+Nine Queens|2000|M||7.9||-|Spanish|crime,thriller,twisty,heist,witty|On critics' overlooked-thriller lists|Two Buenos Aires con men find a mark for a sheet of forged rare stamps.
+Read My Lips|2001|M||7.2||-|French|thriller,crime,romance,tense|César Awards, best actress and screenplay|A nearly deaf secretary hires an ex-con and uses lip-reading to pull off a heist.
+Super Dark Times|2017|M||6.6|90|-|English|thriller,drama,coming of age,dark|90% on Rotten Tomatoes|In 1990s New York State, two teenage friends cover up an accident, and it eats at them.
+Local Hero|1983|M||7.3||-|English|comedy,drama,warm,small town|BAFTA, best director|A Texas oil man is sent to buy a Scottish fishing village and falls for it instead.
+Dear Zachary|2008|M||8.5||-|English|documentary,true story,crime,moving|On every underrated-documentary list|A filmmaker's video letter to his murdered friend's baby son turns into something else.
+The Act of Killing|2012|M||8.2||-|Indonesian|documentary,true story,history,dark|Oscar nominee|Indonesian death squad leaders re-enact their killings as scenes from their favourite films.
+Strong Island|2017|M|Netflix|6.4|100|-|English|documentary,true story,crime,family ties|Oscar nominee, 100% on Rotten Tomatoes|A filmmaker looks into why no one was charged for his brother's killing.
+Shirkers|2018|M|Netflix|6.9||-|English|documentary,true story,mystery|Sundance, best director (world documentary)|The teenage road movie a Singapore girl shot in 1992 vanished with its American director.
+Scavengers Reign|2023|S|Netflix|8.6||-|English|animation,scifi,survival,dark|Cancelled despite raves|A crew stranded on an alien planet with an ecosystem as beautiful as it is deadly.
+Somebody Somewhere|2022|S||8.2||-|English|comedy,drama,friendship,warm,small town|Peabody Award|A woman back in her Kansas hometown after her sister's death finds her people through singing.
+North of North|2025|S|Netflix|7.4||-|English|comedy,warm,small town,feel-good|One of 2026's most underrated shows|A young Inuk mother leaves her husband and starts over in a tiny Arctic town.
+Dope Thief|2025|S|Apple TV|7.4||-|English|crime,thriller,dark,tense|Critics Choice nominee, best limited series|Two friends posing as DEA agents to rob dealers rob the wrong house.
+Murderbot|2025|S|Apple TV|7.5||-|English|scifi,comedy,action,witty|On critics' underrated-of-2025 lists|A security robot that has hacked its own controls just wants to watch TV in peace.
+Common Side Effects|2025|S||8.2||-|English|animation,comedy,mystery,satirical|On critics' best-of-2025 lists|Two old classmates find a mushroom that could cure everything, and everyone wants it buried.
+A Young Doctor's Notebook|2012|S||7.6||-|English|comedy,drama,dark,history|Cult British comedy|In 1917, a young doctor in a snowbound Russian village is visited by his older, addicted self.
+Documentary Now!|2015|S||8.0||-|English|comedy,satirical,witty|Peabody Award|Pitch-perfect parodies of famous documentaries.
+Archive 81|2022|S|Netflix|7.3||-|English|horror,mystery,supernatural,mind-bending|Cancelled after one season|An archivist restoring damaged 1990s tapes is pulled into a documentary maker's disappearance.
+El Marginal|2016|S|Netflix|8.3||-|Spanish|crime,drama,thriller,gritty,tense|Martín Fierro Award, best drama|An ex-cop goes undercover in a brutal Argentine prison and gets stuck there.
+Okupas|2000|S|Netflix|8.6||-|Spanish|drama,crime,friendship,gritty|An Argentine cult classic|Four young men squat in a crumbling Buenos Aires house in the dying days of the 1990s.
+Caliphate|2020|S|Netflix|7.9||-|Swedish|thriller,crime,politics,tense|Kristallen Award, best drama|A Swedish policewoman races to stop a terror plot, with a schoolgirl caught in the middle.
+The Åre Murders|2025|S|Netflix|6.7||-|Swedish|crime,mystery,detective,small town|On critics' hidden-gem lists of 2025|A Stockholm detective on leave in a ski town gets pulled into the hunt for a missing girl.
+Mushishi|2005|S||8.6||-|Japanese|animation,fantasy,mystery,slow burn|Tokyo Anime Award|A wandering healer tends to people troubled by strange, ghostly life forms.
+Odd Taxi|2021|S||8.5||-|Japanese|animation,mystery,crime,twisty|Critics' pick, a sleeper hit|A walrus taxi driver in Tokyo gets tangled in the case of a missing girl.
+Paranoia Agent|2004|S||7.8||-|Japanese|animation,mystery,mind-bending,dark|Satoshi Kon's only series|A boy on golden skates attacks people across Tokyo, and the police cannot find him.
+Planetes|2003|S||8.3||-|Japanese|animation,scifi,space,workplace|Seiun Award, best media|In 2075, a crew collects space junk in orbit, and dreams of going further.
+Showa Genroku Rakugo Shinju|2016|S||8.6||-|Japanese|animation,drama,history,slow burn|Japan Media Arts Festival excellence award|A storyteller's life in the old art of rakugo, told by the master to his ex-convict apprentice.
+A Place Further Than the Universe|2018|S||8.5||-|Japanese|animation,friendship,coming of age,feel-good|Japan Media Arts Festival excellence award|Four high school girls join an expedition to Antarctica.
+Link Click|2021|S||8.8||-|Mandarin|animation,mystery,thriller,time travel|A Chinese cult favourite|Two friends can step into people's photos to relive the moment, and change what happened next.
+Grahan|2021|S|JioHotstar|8.3||-|Hindi|crime,drama,history,romance,police|One of Indian streaming's finest hidden gems|A police officer investigating the 1984 riots finds her father's name in the files.
+Guns & Gulaabs|2023|S|Netflix|7.5||-|Hindi|crime,comedy,quirky,mafia|Called Indian streaming's quirkiest show|In a 1990s opium town, a mechanic, a cop and a gangster's son collide.
+Flames|2018|S||8.9||-|Hindi|romance,coming of age,school,warm|On Indian hidden-gem lists|First love between two students at a tuition centre in Delhi.
+Prisoner 951|2026|S||||-|English|drama,true story,politics,moving|On 2026's overlooked-shows lists|Nazanin Zaghari-Ratcliffe's imprisonment in Iran, and her husband's campaign to free her.
 `.trim().split('\n');
 
   const { makeId } = typeof module !== 'undefined' ? require('./titles.js') : root.TT_DATA;

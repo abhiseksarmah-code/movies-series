@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert'), { RARE } = require('../rare.js'), { TITLES } = require('../titles.js'), E = require('../engine.js');
 test('every rare find is complete, once, with tags the app knows', () => {
-  const known = new Set(TITLES.flatMap(t => t.tags));
-  assert(RARE.length >= 100); assert.equal(new Set(RARE.map(t => t.id)).size, RARE.length);
+  const known = new Set([...TITLES.flatMap(t => t.tags), 'documentary']);
+  assert(RARE.length >= 150); assert.equal(new Set(RARE.map(t => t.id)).size, RARE.length);
   for (const t of RARE) { assert(t.title && t.year > 1900 && t.lang && t.about && t.acclaim, t.title); t.tags.forEach(g => assert(known.has(g), t.title + ': ' + g)); }
 });
 test('Rare Finds leaves out what either of them has watched', () => {
