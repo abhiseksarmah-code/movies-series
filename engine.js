@@ -106,6 +106,15 @@
     return byMatch(pool, opts.limit || 13).map(({ t, score, becauses }) => ({ title: t, score, match: percent(score), becauses }));
   }
 
+  // The titles most like this one: the same genres, moods and language count most, then reviews.
+  // Titles from the live search only have genres, so those are compared on genres alone.
+  function similar(titles, t, n = 5, skip = new Set()) {
+    const w = idf(titles), full = vec(t, w), rough = vec(coarse(t), w);
+    return titles.filter(x => x.id !== t.id && !skip.has(x.id))
+      .map(x => ({ x, s: (x.live || t.live ? dot(rough, vec(coarse(x), w)) : dot(full, vec(x, w))) + 0.12 * quality(x) }))
+      .sort((a, b) => b.s - a.s || a.x.title.localeCompare(b.x.title)).slice(0, n).map(r => r.x);
+  }
+
   // The tags pulling hardest in each direction, for the "what it has learned" panel.
   function tasteSummary(titles, entries, n = 6) {
     const { taste } = learn(titles, entries.filter(e => e.status === 'watched' || e.status === 'skip'));
@@ -134,6 +143,6 @@
   const ASK_AFTER = { movie: 3 * 3600e3, series: 48 * 3600e3 };
   const toAsk = (entries, now) => entries.filter(e => (e.status === 'next' && e.askAt && e.askAt <= now) || (e.status === 'watched' && !e.stars));
 
-  const api = { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER, quality };
+  const api = { recommend, together, matches, similar, tasteSummary, lean, toAsk, ASK_AFTER, quality };
   if (typeof module !== 'undefined') module.exports = api; else root.TT_ENGINE = api;
 })(this);

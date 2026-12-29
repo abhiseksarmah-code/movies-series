@@ -6,6 +6,7 @@ Movie and series picks for two people, with a tab each for **Abhi** and **Atraye
 - 15 picks a page, with dropdowns for type, genre, language and platform.
 - **Watch Together** picks movies neither of you has seen: it leans on what both rate highly and drops what either would dislike.
 - **Rare Finds** (teal) lists about 155 movies and series in 34 languages, documentaries and anime included, that critics loved but few people saw: festival and national award winners, near-perfect critics' scores, regulars on critics' hidden-gem lists. It shows the ones neither of you has seen, best fit for you both first, with the award or praise on each ticket.
+- Tap a title for its story, cast and director or creator (with the TMDB key), and five similar titles neither of you has watched: TMDB's suggestions first, then the closest in the app's own list.
 - Picks run from highest match to lowest, with the match shown on each ticket, and re-sort with every rating. **Sort** can switch to highest rated (IMDb and Rotten Tomatoes together; titles with no ratings yet go last), latest releases, year or oldest first.
 - A pie chart at the bottom of each tab shows which genres that person leans towards, from their ratings. Watch Together shows both.
 - **Seen it** asks for a rating out of 5. That marks the title as watched and re-sorts that person's picks. The two tabs learn separately.

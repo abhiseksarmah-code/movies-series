@@ -39,3 +39,12 @@ test('a title whose release year differs by one is still found', async () => {
   const [, none] = make(u => ({ results: u.searchParams.has('year') ? [] : [{ id: 9, title: 'Other', release_date: '2001-01-01' }] }));
   assert.equal(await none.find({ type: 'movie', title: 'Peranbu', year: 2018 }), null);
 });
+test('details bring the cast, the director or creator, and TMDB suggestions', async () => {
+  const [asked, live] = make(u => u.pathname.includes('/movie/') ? { id: 5, credits: { cast: [...'abcdefgh'].map(n => ({ name: n })), crew: [{ job: 'Director', name: 'D' }, { job: 'Writer', name: 'W' }] }, recommendations: { results: [{ id: 9, title: 'Nine', release_date: '2001-01-01', genre_ids: [18] }] } }
+    : { id: 6, aggregate_credits: { cast: [{ name: 'S' }] }, created_by: [{ name: 'C' }] }, { tmdb: 'k' });
+  const m = await live.details({ type: 'movie', tmdb: 5, title: 'Five', year: 2000 });
+  assert.deepEqual(m.cast, ['a', 'b', 'c', 'd', 'e', 'f']); assert.deepEqual(m.by, ['D']); assert.deepEqual(m.recs.map(x => x.id), ['tmdb-m-9']);
+  assert.match(asked.at(-1)[0].searchParams.get('append_to_response'), /credits/);
+  const s = await live.details({ type: 'series', tmdb: 6, title: 'Six', year: 2000 });
+  assert.deepEqual(s.cast, ['S']); assert.deepEqual(s.by, ['C']); assert.match(asked.at(-1)[0].searchParams.get('append_to_response'), /aggregate_credits/);
+});

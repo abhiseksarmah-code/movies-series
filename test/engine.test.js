@@ -81,3 +81,10 @@ test('genre shares add up, follow the stars, and drop what is disliked', () => {
   assert(!r.some(x => ['Romance', 'Comedy'].includes(x.name))); assert(['Crime', 'Thriller'].includes(r[0].name), JSON.stringify(r));
   assert.deepEqual(E.lean(TITLES, [], G), []); assert.deepEqual(E.lean(TITLES, [w('Veep', 1)], G), []);
 });
+test('similar titles share genres, moods and language, and skip what is left out', () => {
+  const T = (id, tags, lang = 'Hindi', more = {}) => ({ id, title: id, type: 'movie', lang, tags, where: [], imdb: 7, ...more });
+  const list = [T('a', ['crime', 'thriller', 'dark']), T('b', ['crime', 'thriller', 'dark']), T('c', ['crime', 'dark'], 'Korean'), T('d', ['romance', 'feel-good']), T('e', ['crime', 'thriller'], 'Hindi', { live: true })];
+  const r = E.similar(list, list[0], 3).map(t => t.id);
+  assert.deepEqual(r.slice(0, 2).sort(), ['b', 'e']); assert(!r.includes('d')); assert(!r.includes('a')); // e only has genres, and they match
+  assert(!E.similar(list, list[0], 5, new Set(['b'])).some(t => t.id === 'b'));
+});

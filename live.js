@@ -88,11 +88,16 @@
     // Streaming homes and scores for one title, asked for when its ticket is shown.
     async function details(t) {
       const id = t.tmdb || await find(t); if (!id) return null;
-      const d = await tmdb(`/${kind(t.type)}/${id}`, { append_to_response: 'external_ids,watch/providers' }), all = d['watch/providers']?.results || {};
+      const d = await tmdb(`/${kind(t.type)}/${id}`, { append_to_response: `external_ids,watch/providers,recommendations,${t.type === 'movie' ? 'credits' : 'aggregate_credits'}` }), all = d['watch/providers']?.results || {};
       const names = c => [...new Set([...(all[c]?.flatrate || []), ...(all[c]?.free || []), ...(all[c]?.ads || [])].map(p => service(p.provider_name)))].slice(0, 3);
       let where = names(COUNTRY), from = '';
       if (!where.length) for (const c of ['US', 'GB', 'AE', ...Object.keys(all)]) if (names(c).length) { where = names(c); from = c; break; } // not in India: say where it is
       const out = { tmdb: id, where, from, poster: d.poster_path ? IMG + d.poster_path : null, score: d.vote_average || null, date: d.release_date || d.first_air_date || '', about: d.overview || '', at: Date.now() };
+      // The leading cast, and who directed it (a movie) or created it (a series).
+      const credits = d.credits || d.aggregate_credits || {};
+      out.cast = (credits.cast || []).slice(0, 6).map(c => c.name).filter(Boolean);
+      out.by = (t.type === 'movie' ? (credits.crew || d.credits?.crew || []).filter(c => c.job === 'Director') : d.created_by || []).map(c => c.name).filter(Boolean).slice(0, 2);
+      out.recs = list(d.recommendations || {}, t.type).slice(0, 12); // titles TMDB says go with this one
       const imdb = d.imdb_id || d.external_ids?.imdb_id, key = keys().omdb;
       if (imdb) out.tt = imdb;
       if (imdb && key) {

@@ -1,7 +1,7 @@
 // Two Tickets: the page itself. titles.js is the starter list, engine.js does the learning,
 // merge.js combines copies of the ratings, covers.js finds the pictures.
 (() => {
-  const { TITLES, makeId } = TT_DATA, { RARE } = TT_RARE, { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER } = TT_ENGINE;
+  const { TITLES, makeId } = TT_DATA, { RARE } = TT_RARE, { recommend, together, matches, tasteSummary, lean, toAsk, ASK_AFTER, similar } = TT_ENGINE;
   const { merge, changes, tidy, text, num, str, words } = TT_MERGE, { COVERS, findCover, servers } = TT_COVERS, { PLATFORMS, LANGUAGES } = TT_LIVE;
   const PEOPLE = { abhi: 'Abhi', atrayee: 'Atrayee' }, TABS = ['abhi', 'atrayee', 'both', 'rare'], PAGE = 15;
   const SERVICES = ['Netflix', 'Prime Video', 'JioHotstar', 'Apple TV', 'SonyLIV', 'ZEE5'];
@@ -257,10 +257,11 @@
   const asking = new Set();
   async function learnMore(t) {
     if (!keys().tmdb || asking.has(t.id)) return;
-    const f = facts.get(t.id); if (f && f.at > Date.now() - 7 * 864e5 && (f.tried || !keys().omdb || !f.tt)) return;
+    const f = facts.get(t.id); if (f && f.cast && f.at > Date.now() - 7 * 864e5 && (f.tried || !keys().omdb || !f.tt)) return; // older lookups had no cast
     asking.add(t.id);
     const d = await live.details(t).catch(() => null);
     if (d) {
+      const recs = d.recs || []; delete d.recs; bring(recs); d.similar = recs.map(x => x.id); // the titles themselves are not kept, only which they are
       facts.delete(t.id); facts.set(t.id, d); while (facts.size > 900) facts.delete(facts.keys().next().value);
       clearTimeout(learnMore.t); learnMore.t = setTimeout(() => keep.set('tt-facts', Object.fromEntries(facts)), 800);
       cat = null; const now = titleOf(t.id), el = document.querySelector(`.ticket[data-ticket="${CSS.escape(t.id)}"]`);
@@ -460,6 +461,19 @@
     document.querySelectorAll('#keys [data-key]').forEach(d => { const on = hasKey(d.dataset.key); d.querySelector('.on-key').hidden = !on; d.querySelector('.off-key').hidden = on; });
     status();
   }
+  // Five titles like this one that they have not watched or turned down: TMDB's suggestions first, then the closest in the catalogue.
+  const asked = new Set();
+  function alike(t) {
+    const done = new Set(who().flatMap(p => entriesOf(p).filter(e => e.status !== 'next').map(e => e.titleId))), w = world();
+    const ids = facts.get(t.id)?.similar || [], fromTmdb = ids.map(id => titleOf(w.same.get(id) || id)).filter(Boolean);
+    if (ids.length > fromTmdb.length && keys().tmdb && navigator.onLine && !asked.has(t.id)) { // brought in during an earlier visit: ask TMDB again
+      asked.add(t.id); const n = facts.get(t.id)?.tmdb || t.tmdb;
+      if (n) live.like({ type: t.type, tmdb: n }).then(r => { bring(r.slice(0, 12)); cat = null; if ($('info').open && $('info').dataset.id === t.id) info(t.id); }).catch(() => {});
+    }
+    const out = [], seen = new Set([t.id]);
+    for (const x of [...fromTmdb, ...similar(catalogue(), t, 12, done)]) if (out.length < 5 && !seen.has(x.id) && !done.has(x.id)) { seen.add(x.id); out.push(x); }
+    return out;
+  }
   function info(id) {
     const r = picks.find(x => x.title.id === id), t = titleOf(id) || r?.title, b = r?.because, p = ui.person;
     const q = encodeURIComponent(t.title), links = [['IMDb', t.tt ? 'https://www.imdb.com/title/' + t.tt + '/' : 'https://www.imdb.com/find/?q=' + q], ['Rotten Tomatoes', 'https://www.rottentomatoes.com/search?search=' + q], ['Where to watch', 'https://www.justwatch.com/in/search?q=' + q]];
@@ -468,12 +482,17 @@
     const why = both() ? who().map((x, i) => reason(r?.becauses?.[i], PEOPLE[x])).filter(Boolean).join(' ') : t.foundFor === p && t.why ? t.why : reason(b);
     const also = !both() && entriesOf(other()).filter(e => e.stars).length >= 3 && recommend(catalogue(), entriesOf(other()), { limit: 30 }).some(x => x.title.id === id);
     const guess = [t.imdb != null && !t.imdbOk && 'IMDb', t.rt != null && !t.rtOk && 'Rotten Tomatoes'].filter(Boolean).join(' and ');
+    const f = facts.get(t.id) || {}, cast = f.cast || [], by = f.by || [], more = alike(t);
+    const people = cast.length || by.length ? `<p class="dim">${cast.length ? `<b>Cast</b> ${esc(cast.join(', '))}` : ''}${cast.length && by.length ? '<br>' : ''}${by.length ? `<b>${t.type === 'movie' ? 'Directed by' : 'Created by'}</b> ${esc(by.join(', '))}` : ''}</p>`
+      : IN_APP && !keys().tmdb ? '<p class="dim">Add the free TMDB key under Setup to see the cast.</p>' : '';
+    const sim = more.length ? `<div class="similar"><p><b>If you like this</b></p><ul>${more.map(x => `<li>${PICTURES ? `<button class="open" data-act="info" data-id="${esc(x.id)}" tabindex="-1" aria-hidden="true">${cover(x)}</button>` : ''}<div><button class="name" data-act="info" data-id="${esc(x.id)}">${esc(x.title)}</button><p class="dim">${esc([x.year, x.type === 'movie' ? 'Movie' : 'Series', x.lang, x.imdb != null ? 'IMDb ' + x.imdb.toFixed(1) : x.score ? 'TMDB ' + x.score.toFixed(1) : ''].filter(Boolean).join(' · '))}</p></div></li>`).join('')}</ul></div>` : '';
     $('info-body').innerHTML = `<div class="ticket">${cover(t)}<div class="main"><h2>${esc(t.title)}</h2><p class="dim">${esc(meta(t))}</p><p class="dim">${esc(genres(t).join(', '))}</p><p class="on">${where(t)}</p></div>${stub(t)}</div>
-      <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${t.acclaim ? `<p class="dim">Rare find: ${esc(t.acclaim)}.</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${also ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
+      <div class="full">${t.about ? `<p>${esc(t.about)}</p>` : ''}${people}${t.acclaim ? `<p class="dim">Rare find: ${esc(t.acclaim)}.</p>` : ''}${why ? `<p class="dim">${esc(why)}</p>` : ''}${also ? `<p class="dim">${PEOPLE[other()]} may like it too.</p>` : ''}
       ${guess ? `<p class="dim">The ${guess} rating is approximate. Open the link for the live one.</p>` : ''}
       <p class="acts">${links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</p>
-      <p class="acts"><button class="btn" data-act="skip" data-id="${esc(id)}">Not for ${both() ? 'us' : 'me'}</button>${sample && canSearch ? `<button class="btn" data-act="check" data-id="${esc(id)}" ${ui.busy[id] ? 'disabled' : ''}>${ui.busy[id] ? 'Checking…' : 'Check ratings'}</button>` : ''}<button class="btn" data-close>Close</button></p></div>`;
+      <p class="acts"><button class="btn" data-act="skip" data-id="${esc(id)}">Not for ${both() ? 'us' : 'me'}</button>${sample && canSearch ? `<button class="btn" data-act="check" data-id="${esc(id)}" ${ui.busy[id] ? 'disabled' : ''}>${ui.busy[id] ? 'Checking…' : 'Check ratings'}</button>` : ''}<button class="btn" data-close>Close</button></p>${sim}</div>`;
     if (!$('info').open) $('info').showModal();
+    if ($('info').dataset.shown !== id) { $('info').dataset.shown = id; $('info').scrollTop = 0; }
   }
 
   /* ---------- actions ---------- */
