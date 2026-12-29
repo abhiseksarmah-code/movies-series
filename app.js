@@ -358,6 +358,7 @@
 
   let picks = [], match = new Map(), wasCold = null;
   function render() {
+    if ($('look').open) drawLook();
     if (!ready) return;
     const hadFocus = $('panel').contains(document.activeElement), p = ui.person, list = catalogue(), byId = world().all;
     const two = both(), [ea, eb] = [entriesOf('abhi'), entriesOf('atrayee')];
@@ -418,7 +419,7 @@
     if (!$('known').dataset.n) suggest([]);
 
     const seen = es.filter(e => e.status === 'watched').sort((a, b) => b.at - a.at), sum = tasteSummary(list, es, 4);
-    $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `${PEOPLE[p] || 'Your'}’s ratings (${seen.length})`;
+    $('seen-d').hidden = !seen.length; $('seen-d').firstElementChild.textContent = `${PEOPLE[p] ? PEOPLE[p] + '’s' : 'Your'} ratings (${seen.length})`;
     $('taste').textContent = sum.likes.length ? `Leans towards ${sum.likes.map(r => tagName(r.name)).join(', ')}${sum.avoids.length ? `. Away from ${sum.avoids.map(r => tagName(r.name)).join(', ')}` : ''}.` : '';
     $('history').innerHTML = seen.map(e => row(byId.get(e.titleId) || { title: e.title || e.titleId }, `<span class="end">${stars(e.titleId, e.title, e.stars || 0)}<button class="x" data-act="drop" data-id="${esc(e.titleId)}" aria-label="Remove ${esc(e.title)}">×</button></span>`)).join('');
     pies(list); renderSync();
@@ -676,6 +677,43 @@ Reply with only JSON: {"imdb": number or null, "rt": number or null, "where": ar
     if (q.length < 2 || !keys().tmdb || hits.some(t => `${t.title} (${t.year})` === q)) return;
     suggest.t = setTimeout(async () => { const got = await live.search(q).catch(() => []); if ($('q').value.trim() === q && got.length) suggest(got); }, 350);
   };
+  /* ---------- search at the top ---------- */
+  // Titles on the phone first, then TMDB's answer. Each result can be marked seen (with stars) or saved for next.
+  let lookHits = [], lookFor = '';
+  const norm = s => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function lookLocal(q) {
+    const n = norm(q), seen = new Set();
+    return catalogue().map(t => { const x = norm(t.title); return { t, s: x === n ? 3 : x.startsWith(n) ? 2 : x.includes(n) ? 1 : 0 }; })
+      .filter(r => r.s && !seen.has(r.t.id) && seen.add(r.t.id)).sort((a, b) => b.s - a.s || (b.t.year || 0) - (a.t.year || 0)).slice(0, 8).map(r => r.t);
+  }
+  function stateOf(t) {
+    return who().map(p => { const e = entriesOf(p).find(x => x.titleId === t.id); if (!e) return '';
+      const s = e.status === 'watched' ? `watched${e.stars ? `, ${e.stars} out of 5` : ''}` : e.status === 'next' ? 'in Watch next' : e.status === 'skip' ? 'hidden' : '';
+      return s && (both() ? `${PEOPLE[p]}: ${s}` : s[0].toUpperCase() + s.slice(1)); }).filter(Boolean).join(' · ');
+  }
+  function drawLook() {
+    const q = $('look-q').value.trim(), w = world(), seen = new Set();
+    const list = [...lookLocal(q), ...lookHits.map(t => titleOf(w.same.get(t.id) || t.id) || t)].filter(t => t && !seen.has(t.id) && seen.add(t.id)).slice(0, 10);
+    $('look-for').textContent = `Adds to ${both() ? 'both your lists' : PEOPLE[ui.person] + "'s list"}.`;
+    $('look-list').innerHTML = q.length < 2 ? '' : list.map(t => `<li>${PICTURES ? `<button class="open" data-act="info" data-id="${esc(t.id)}" tabindex="-1" aria-hidden="true">${cover(t)}</button>` : ''}<div><button class="name" data-act="info" data-id="${esc(t.id)}">${esc(t.title)}</button><p class="dim">${esc([t.year, t.type === 'movie' ? 'Movie' : 'Series', t.lang].filter(Boolean).join(' · '))}</p>${stateOf(t) ? `<p class="state">${esc(stateOf(t))}</p>` : ''}<p class="acts"><button class="btn go" data-act="seen" data-id="${esc(t.id)}">Seen it</button><button class="btn" data-act="next" data-id="${esc(t.id)}">Watch next</button></p></div></li>`).join('');
+    $('look-note').textContent = q.length < 2 ? (keys().tmdb ? 'Type at least two letters.' : IN_APP ? 'Searching the titles on this phone. Add the free TMDB key under Setup to search every movie and series.' : 'Searching the titles in the app.')
+      : ui.busy.look ? 'Searching…' : list.length ? '' : `Nothing called ${q} found${keys().tmdb ? '' : ' among the titles here'}.`;
+  }
+  $('look-top').onclick = () => { $('look-q').value = ''; lookHits = []; lookFor = ''; drawLook(); $('look').showModal(); $('look-q').focus(); };
+  $('look-q').oninput = () => {
+    clearTimeout(drawLook.t); const q = $('look-q').value.trim();
+    if (q.length < 2 || !keys().tmdb) { lookHits = []; return drawLook(); }
+    ui.busy.look = true; drawLook();
+    drawLook.t = setTimeout(async () => {
+      const got = await live.search(q).catch(() => null);
+      if ($('look-q').value.trim() !== q) return;
+      ui.busy.look = false; lookFor = q;
+      if (got) { bring(got); stale(false); lookHits = got; } else lookHits = [];
+      drawLook(); if (!got) $('look-note').textContent = 'Could not reach TMDB. Showing titles on this phone.';
+    }, 350);
+  };
+  $('look-q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('look-q').blur(); } };
+
   async function addTitle(n) {
     const q = $('q').value.trim(), p = ui.person;
     if (!q) { $('q').focus(); return toast('Type a title first, then tap the stars.'); }
@@ -703,7 +741,7 @@ Reply with only JSON shaped like ${SHAPE}, or null.`, opts())); } catch (e) { to
 
   /* ---------- the Android app ---------- */
   // Back closes an open box first, otherwise the app closes.
-  window.ttBack = () => { const d = document.querySelector('dialog[open]'); d?.close(); return !!d; };
+  window.ttBack = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); d?.close(); return !!d; }; // the top one first
   window.ttUpdate = v => { $('update').hidden = false; $('update').firstElementChild.textContent = `Version ${v} is ready.`; $('check-update').disabled = false; $('check-update').textContent = 'Check for updates'; scrollTo(0, 0); };
   window.ttNoUpdate = ok => { $('check-update').disabled = false; $('check-update').textContent = 'Check for updates'; toast(ok ? 'You have the latest version.' : 'Could not check. Try again when you are online.'); };
   $('update-go').onclick = () => { $('update-go').disabled = true; setTimeout(() => { $('update-go').disabled = false; }, 4000); phone.update(); };
